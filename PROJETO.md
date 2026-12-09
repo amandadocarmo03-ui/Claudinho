@@ -95,6 +95,15 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
   - https://clubedolivropriolikarnal.com.br/lista-de-espera/ — **clareza dos dados e estética mais moderna** → mapa em `docs/referencias/prioli-karnal.md`
   - (Os sites não abrem no ambiente do Claude: rede bloqueada. Falta o mapa do Literatura Clássica.)
 
+**Cadastro online (09/12/2026)** — site de teste: https://teste.canseivoulerumlivro.com
+- Ficha envia para `api/cadastro.php` (PHP + MySQL da Hostinger, banco `u982995533_clube`), guarda a foto em `dados/fotos/` (bloqueada ao público) e manda e-mail de boas-vindas (`api/email-boas-vindas.php`)
+- Senhas do banco e remetente ficam em `api/config.local.php`, só no servidor (fora do Git); modelo em `api/config.exemplo.php`
+- Foto opcional na ficha (reduzida a 320 px no navegador) aparece na carteirinha e nos avatares; e-mail passou a ser obrigatório
+- Nova aba **Privacidade** (Política de Privacidade, LGPD), com link na ficha e no rodapé
+- A página de teste do Claude (artifact) não fala com o servidor (`window.SEM_API`): lá o cadastro continua só no navegador
+- Falta: área da curadoria para ver as inscrições do servidor (hoje: phpMyAdmin no hPanel); login dos membros; levar check-ins, votos etc. para o banco
+- **Próximo passo pedido pela Amanda: área de assinantes com cobrança** (Clube Online)
+
 **Hostinger (09/12/2026)**
 - Domínio **canseivoulerumlivro.com** registrado (até 09/12/2029) + plano **Premium Web Hosting** (até 09/12/2027); renovação automática desligada nos dois
 - GitHub já conectado no hPanel; o site ainda **não foi criado** na hospedagem — a Amanda quer terminar os refinamentos antes

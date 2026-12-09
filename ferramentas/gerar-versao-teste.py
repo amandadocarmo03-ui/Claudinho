@@ -20,6 +20,8 @@ foto = data_uri("img/criadora.jpg", "image/jpeg")
 html = (RAIZ / "index.html").read_text(encoding="utf-8")
 html = html.replace('<link rel="stylesheet" href="css/style.css">',
                     "<style>\n" + (RAIZ / "css/style.css").read_text(encoding="utf-8") + "\n</style>")
+# A página de teste não fala com o servidor do clube: o cadastro fica só no navegador.
+html = html.replace('<script src="js/dados-iniciais.js"></script>', '<script>window.SEM_API = true;</script>\n<script src="js/dados-iniciais.js"></script>')
 for js in ["js/dados-iniciais.js", "js/armazenamento.js", "js/pagamento.js", "js/app.js"]:
     codigo = (RAIZ / js).read_text(encoding="utf-8").replace('"img/criadora.jpg"', f'"{foto}"')
     html = html.replace(f'<script src="{js}"></script>', "<script>\n" + codigo + "\n</script>")

@@ -65,12 +65,42 @@
   modal.addEventListener("click", (e) => {
     if (e.target === modal || e.target.closest("[data-fechar]")) fecharModal();
   });
+  // Avatar: a foto do membro, se houver; senão as iniciais.
+  function avatar(m, extra = "") {
+    const cls = `avatar${extra ? " " + extra : ""}`;
+    return m && m.foto ? `<span class="${cls} avatar--foto"><img src="${esc(m.foto)}" alt=""></span>` : `<span class="${cls}">${esc(iniciais(m ? m.nome : ""))}</span>`;
+  }
+
+  // Endereço do servidor do clube (cadastro e e-mail de boas-vindas). Nulo na página de teste e ao abrir o arquivo direto.
+  const API = !window.SEM_API && /^https?:$/.test(location.protocol) ? "api/" : null;
+
+  // Reduz a foto escolhida para um quadrado de 320 px em JPEG (fica leve para guardar e enviar).
+  function prepararFoto(arquivo) {
+    return new Promise((ok, falha) => {
+      if (!arquivo || !arquivo.size) return ok("");
+      if (!/^image\//.test(arquivo.type)) return falha(new Error("O arquivo escolhido não é uma imagem."));
+      const url = URL.createObjectURL(arquivo);
+      const img = new Image();
+      img.onload = () => {
+        const lado = Math.min(img.naturalWidth, img.naturalHeight);
+        const tela = document.createElement("canvas");
+        tela.width = tela.height = 320;
+        tela.getContext("2d").drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, 320, 320);
+        URL.revokeObjectURL(url);
+        ok(tela.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.")); };
+      img.src = url;
+    });
+  }
+
   function dadosDoFormulario(form) {
     const obj = {};
     new FormData(form).forEach((v, k) => { obj[k] = typeof v === "string" ? v.trim() : v; });
     return obj;
   }
   const SOBRANCELHAS = {
+    privacidade: "Seus dados",
     estante: "Acervo do clube", encontros: "Agenda", checkin: "Meu diário", membros: "Comunidade", ranking: "Quadro de honra",
     beneficios: "Clube de vantagens", votacao: "Votação", citacoes: "Mural", painel: "Em números"
   };
@@ -111,7 +141,7 @@
     }
     const p = pontosDe(e.id);
     return `<div class="sessao sessao--ativa">
-      <span class="avatar">${esc(iniciais(e.nome))}</span>
+      ${avatar(e)}
       <span class="sessao__quem"><b>${esc(e.nome)}</b><small>${esc(nivelDe(p).nome)} · ${p} pontos · ${posicaoDe(e.id)}º no ranking</small></span>
       <span class="sessao__acoes"><a href="#checkin">Minha jornada</a><a href="#" data-sair>Sair</a></span>
     </div>`;
@@ -328,7 +358,7 @@
     const pos = posicaoDe(e.id);
     const proximo = [...D().encontros].filter((x) => dataLocal(x.data) >= hoje()).sort((a, b) => a.data.localeCompare(b.data))[0];
     abrirModal(`<div class="celebracao">
-      <span class="avatar avatar--grande">${esc(iniciais(e.nome))}</span>
+      ${avatar(e, "avatar--grande")}
       <span class="sobrancelha">Que bom te ver</span>
       <h3>Olá, ${esc(primeiroNome(e))}!</h3>
       <div class="mini-placar">
@@ -338,6 +368,7 @@
       </div>
       <p>Nível <b>${esc(n.nome)}</b>${n.proximo ? ` · faltam ${n.faltam} pontos para <b>${esc(n.proximo)}</b>` : ""}</p>
       ${proximo ? `<p>Próximo encontro: <b>${formatarData(proximo.data)}</b>${proximo.local ? " · " + esc(proximo.local) : ""}</p>` : ""}
+      ${novoMembro && API && e.email ? `<p>Enviamos um e-mail de boas-vindas para <b>${esc(e.email)}</b>.</p>` : ""}
       ${novoMembro && linkGrupo() ? `<p>Último passo: entre no grupo do clube, é por lá que combinamos tudo.</p><div class="heroi__acoes" style="justify-content:center">${botaoGrupo()}</div>` : ""}
       <div class="heroi__acoes" style="justify-content:center">
         <a class="botao${novoMembro && linkGrupo() ? " botao--secundario" : ""}" href="#checkin" data-fechar>Minha jornada</a>
@@ -355,7 +386,7 @@
     const minhas = conquistasDe(membroId).map((c) => c.id);
     return `<section class="jornada">
       <div class="jornada__topo">
-        <span class="avatar avatar--grande">${esc(iniciais(m.nome))}</span>
+        ${avatar(m, "avatar--grande")}
         <div>
           <span class="sobrancelha">Nível ${n.indice + 1} · ${esc(n.nome)}</span>
           <h3>${esc(m.nome)}</h3>
@@ -407,7 +438,7 @@
         ${ordemPodio.map((r) => {
           const pos = lista.indexOf(r) + 1;
           return `<div class="podio__lugar podio__lugar--${pos} ${r.m.id === euId() ? "eu" : ""}">
-            <span class="avatar">${esc(iniciais(r.m.nome))}</span>
+            ${avatar(r.m)}
             <b>${esc(primeiroNome(r.m))}</b>
             <small>${valor(r)} ${unidade}</small>
             <div class="podio__degrau">${pos}º</div>
@@ -1096,7 +1127,7 @@
           <div class="campos">
             <label>Nome completo <input name="nome" required autocomplete="name"></label>
             <label>Como prefere ser chamado(a) <input name="apelido"></label>
-            <label>E-mail <input name="email" type="email" autocomplete="email"></label>
+            <label>E-mail <input name="email" type="email" required autocomplete="email"></label>
             <label>WhatsApp <input name="telefone" type="tel" autocomplete="tel"></label>
             <label>Data de nascimento <input name="nascimento" type="date"></label>
             <label>Cidade <input name="cidade" autocomplete="address-level2"></label>
@@ -1108,7 +1139,12 @@
             <div class="filtros">${GENEROS.map((g) => `<label class="caixa"><input type="checkbox" name="genero" value="${g}"> ${g}</label>`).join("")}</div>
           </fieldset>
           <label>Um livro que marcou sua vida <input name="livroFavorito"></label>
-          <label class="caixa"><input type="checkbox" name="consentimento" required> Autorizo o clube a guardar estes dados para organizar encontros e benefícios.</label>
+          <div class="campo-foto">
+            <span class="avatar avatar--grande" id="previa-foto">${icone("pessoa")}</span>
+            <label>Sua foto para a carteirinha <small>(opcional)</small> <input name="foto" type="file" accept="image/*"></label>
+          </div>
+          <label class="armadilha" aria-hidden="true">Não preencha <input name="site" tabindex="-1" autocomplete="off"></label>
+          <label class="caixa"><input type="checkbox" name="consentimento" required> <span>Li e concordo com a <a href="#privacidade" target="_blank">Política de Privacidade</a> e autorizo o clube a guardar estes dados para organizar encontros e benefícios.</span></label>
           <button class="botao" type="submit">Assinar a ficha</button>
         </form>
       </details>
@@ -1139,17 +1175,45 @@
           </article>`).join("") || `<p class="vazio">Nenhuma ficha assinada ainda. Seja a primeira pessoa!</p>`}
       </div>`;
 
-    $("#form-membro").addEventListener("submit", (e) => {
+    const campoFoto = $("#form-membro [name=foto]");
+    campoFoto.addEventListener("change", async () => {
+      try {
+        const foto = await prepararFoto(campoFoto.files[0]);
+        $("#previa-foto").innerHTML = foto ? `<img src="${foto}" alt="">` : icone("pessoa");
+      } catch (erro) { avisar(erro.message); campoFoto.value = ""; }
+    });
+    $("#form-membro").addEventListener("submit", async (e) => {
       e.preventDefault();
       const form = e.target;
+      const botao = form.querySelector("[type=submit]");
       const f = dadosDoFormulario(form);
       const generos = new FormData(form).getAll("genero");
-      delete f.genero; delete f.consentimento;
-      const numero = D().membros.reduce((max, m) => Math.max(max, m.numero || 0), 0) + 1;
+      const armadilha = f.site;
+      delete f.genero; delete f.consentimento; delete f.site;
+      try { f.foto = await prepararFoto(campoFoto.files[0]); } catch (erro) { avisar(erro.message); return; }
+      if (!f.foto) delete f.foto;
+      let numero = D().membros.reduce((max, m) => Math.max(max, m.numero || 0), 0) + 1;
+      if (API) {
+        botao.disabled = true; botao.textContent = "Enviando…";
+        try {
+          const resp = await fetch(API + "cadastro.php", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...f, generos, consentimento: true, site: armadilha })
+          });
+          const r = await resp.json().catch(() => ({}));
+          if (!resp.ok || !r.ok) throw new Error(r.erro || "O servidor do clube não respondeu.");
+          if (r.numero) numero = r.numero;
+        } catch (erro) {
+          botao.disabled = false; botao.textContent = "Assinar a ficha";
+          avisar(`Não deu para enviar sua ficha: ${erro.message} Tente de novo em instantes.`);
+          return;
+        }
+      }
       const novo = { id: Dados.novoId("m"), numero, ...f, generos, cadastradoEm: new Date().toISOString() };
       D().membros.push(novo);
       definirEu(novo.id);
-      Dados.salvar(); telaMembros(); boasVindas(true);
+      if (!Dados.salvar() && novo.foto) { delete novo.foto; Dados.salvar(); }
+      telaMembros(); boasVindas(true);
     });
     $("#busca-membro").addEventListener("input", (e) => {
       const q = e.target.value.toLowerCase();
@@ -1199,8 +1263,8 @@
       ${cabecalho("Clube de Benefícios", "Mimos dos nossos parceiros para quem é do clube")}
       ${seletorMembro()}
       ${eu_ ? `
-        <div class="carteirinha">
-          <img src="img/logo.png" alt="${esc(D().clube.nome)}">
+        <div class="carteirinha${eu_.foto ? " carteirinha--foto" : ""}">
+          ${eu_.foto ? `<img class="carteirinha__foto" src="${esc(eu_.foto)}" alt="Foto de ${esc(eu_.nome)}"><img class="carteirinha__selo" src="img/logo.png" alt="${esc(D().clube.nome)}">` : `<img src="img/logo.png" alt="${esc(D().clube.nome)}">`}
           <span class="carteirinha__rotulo">Carteirinha de membro · nº ${String(eu_.numero || 0).padStart(3, "0")}</span>
           <span class="carteirinha__nome">${esc(eu_.nome)}</span>
           <span class="carteirinha__meta">${leiturasDe(eu_.id).length} livros lidos · ${minhasPresencas} encontros${eu_.desde ? ` · desde ${esc(eu_.desde.split("-").reverse().join("/"))}` : ""}</span>
@@ -1638,7 +1702,7 @@
             ${[podioInicio[1], podioInicio[0], podioInicio[2]].filter(Boolean).map((r) => {
               const pos = podioInicio.indexOf(r) + 1;
               return `<div class="podio__lugar podio__lugar--${pos}">
-                <span class="avatar">${esc(iniciais(r.m.nome))}</span><b>${esc(primeiroNome(r.m))}</b>
+                ${avatar(r.m)}<b>${esc(primeiroNome(r.m))}</b>
                 <small>${r.presencas} encontros</small><div class="podio__degrau">${pos}º</div></div>`;
             }).join("")}
           </div>
@@ -1732,6 +1796,43 @@
   /* =========================================================
      A CRIADORA
      ========================================================= */
+  function telaPrivacidade() {
+    const insta = criadora().instagram || "canseideserblogger";
+    conteudo.innerHTML = `
+      ${cabecalho("Política de Privacidade", "Como o clube cuida dos seus dados · atualizada em dezembro de 2026")}
+      <div class="texto-legal">
+        <p>O clube do livro <b>${esc(D().clube.nome)}</b> é organizado por Amanda (@${esc(insta)}), que é a responsável pelos dados pessoais tratados neste site, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018, a LGPD).</p>
+
+        <h3>Quais dados coletamos</h3>
+        <p>Na ficha de inscrição: nome, como prefere ser chamado(a), e-mail, WhatsApp, data de nascimento, cidade, perfil em rede social, desde quando participa, gêneros e livro favoritos e, se você quiser, uma foto. Só nome, e-mail e a sua concordância são obrigatórios.</p>
+        <p>Durante a participação: presenças nos encontros, livros lidos, notas, resenhas, citações, indicações e votos, e a assinatura do Clube Online, se houver. Dados de cartão nunca passam pelo site: ficam só com o provedor de pagamento.</p>
+
+        <h3>Para que usamos</h3>
+        <ul>
+          <li>Organizar o clube: encontros, check-ins, carteirinha, benefícios dos parceiros e ranking.</li>
+          <li>Falar com você: e-mail de boas-vindas, avisos de encontros e do livro do mês, e o grupo do WhatsApp.</li>
+          <li>Celebrar: lembrar aniversários e conquistas dentro do clube.</li>
+        </ul>
+        <p>A base legal é o seu <b>consentimento</b>, dado ao marcar a caixa da ficha. Você pode retirá-lo quando quiser.</p>
+
+        <h3>Quem vê os seus dados</h3>
+        <p>Os outros membros veem apenas o que aparece nas áreas do clube: nome ou apelido, cidade, rede social, livro favorito, foto, leituras, resenhas, citações e pontos no ranking. E-mail, WhatsApp e data de nascimento completos ficam só com a organização.</p>
+        <p>Os dados ficam guardados nos servidores da Hostinger, empresa que hospeda o site. <b>Não vendemos nem compartilhamos</b> seus dados com mais ninguém. Os parceiros do clube de benefícios não recebem a lista de membros: você só mostra a sua carteirinha quando quiser usar um cupom.</p>
+
+        <h3>Por quanto tempo</h3>
+        <p>Enquanto você fizer parte do clube. Se pedir para sair, apagamos a sua ficha e a sua foto em até 30 dias. Podemos manter apenas o que a lei exigir, como registros de pagamento do Clube Online.</p>
+
+        <h3>Seus direitos</h3>
+        <p>A qualquer momento você pode pedir para ver, corrigir, baixar ou apagar seus dados, e para deixar de receber e-mails. É só chamar a Amanda no Instagram <a href="https://www.instagram.com/${encodeURIComponent(insta)}/" target="_blank" rel="noopener">@${esc(insta)}</a>${linkGrupo() ? " ou pelo grupo do WhatsApp" : ""}.</p>
+
+        <h3>Fotos e menores de idade</h3>
+        <p>A foto é opcional e serve para a sua carteirinha e o seu perfil no clube. Menores de 18 anos só podem se inscrever com autorização de um responsável.</p>
+
+        <h3>Mudanças nesta política</h3>
+        <p>Se esta política mudar, a nova versão aparece aqui com a data atualizada. Mudanças importantes também serão avisadas por e-mail ou no grupo.</p>
+      </div>`;
+  }
+
   function telaCriadora() {
     const c = criadora();
     const insta = c.instagram || "canseideserblogger";
@@ -1799,6 +1900,7 @@
     citacoes: telaCitacoes,
     painel: telaPainel,
     criadora: telaCriadora,
+    privacidade: telaPrivacidade,
     ranking: telaRanking,
     online: telaOnline
   };

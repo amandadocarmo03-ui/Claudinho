@@ -1038,3 +1038,24 @@ body.curadoria .somente-curadoria.grade { display: grid !important; }
 }
 @media (prefers-reduced-motion: reduce) { .celebracao__emblema { animation: none; } }
 .celebracao .mini-placar { width: 100%; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+
+/* =========================================================
+   Foto do membro, ficha e política de privacidade
+   ========================================================= */
+.avatar--foto { overflow: hidden; padding: 0; }
+.avatar--foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.campo-foto { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.campo-foto label { flex: 1; min-width: min(240px, 100%); }
+.campo-foto small { font-weight: 400; color: var(--tinta-2); }
+#previa-foto { overflow: hidden; background: var(--papel-2); color: var(--tinta-2); box-shadow: 0 0 0 4px var(--papel), 0 0 0 6px var(--linha); }
+#previa-foto img { width: 100%; height: 100%; object-fit: cover; }
+#previa-foto .icone { width: 30px; height: 30px; }
+.armadilha { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.carteirinha--foto { position: relative; }
+.carteirinha .carteirinha__foto { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 4px var(--papel), 0 0 0 6px var(--amarelo); }
+.carteirinha .carteirinha__selo { position: absolute; top: 14px; right: 16px; height: 34px; width: auto; grid-row: auto; }
+.carteirinha--foto .carteirinha__rotulo { padding-right: 64px; }
+.texto-legal { max-width: 72ch; }
+.texto-legal h3 { font-size: 1.4rem; margin: 32px 0 10px; }
+.texto-legal ul { padding-left: 1.2em; margin: 0 0 .9em; }
+.texto-legal li { margin-bottom: 6px; }

@@ -84,8 +84,10 @@
   function salvar() {
     try {
       localStorage.setItem(CHAVE, JSON.stringify(estado));
+      return true;
     } catch (e) {
       console.warn("Não foi possível salvar os dados.", e);
+      return false;
     }
   }
 

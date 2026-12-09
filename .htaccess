@@ -1,0 +1,6 @@
+# Arquivos do projeto que não fazem parte do site publicado.
+Options -Indexes
+RedirectMatch 404 ^/(ferramentas|docs|\.git)(/|$)
+<FilesMatch "\.(md|py|sh)$|^\.gitignore$">
+  Require all denied
+</FilesMatch>

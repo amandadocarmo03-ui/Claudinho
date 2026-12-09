@@ -1,0 +1,8 @@
+Options -Indexes
+# Só os pontos de entrada públicos podem ser chamados pelo navegador.
+<FilesMatch "\.php$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^cadastro\.php$">
+  Require all granted
+</FilesMatch>
