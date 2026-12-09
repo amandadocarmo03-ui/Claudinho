@@ -44,6 +44,11 @@
     ini.prateleiras.forEach((p, i) => {
       if (!salvo.prateleiras.some((x) => x.id === p.id)) salvo.prateleiras.splice(i, 0, copia(p));
     });
+    // v9: os dois semestres de 2026 viram uma prateleira só ("2026").
+    if ((salvo.versao || 0) < 9) {
+      salvo.livros.forEach((l) => { if (l.prateleira === "2026-1" || l.prateleira === "2026-2") l.prateleira = "2026"; });
+      salvo.prateleiras = salvo.prateleiras.filter((p) => p.id !== "2026-1" && p.id !== "2026-2");
+    }
     // v6: O pequeno príncipe (dez/2026) passa a ser a leitura do momento.
     if ((salvo.versao || 0) < 6) {
       const lp = salvo.livros.find((l) => l.id === "2026-12");
