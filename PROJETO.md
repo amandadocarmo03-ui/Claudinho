@@ -100,6 +100,9 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 - Senhas do banco e remetente ficam em `api/config.local.php`, só no servidor (fora do Git); modelo em `api/config.exemplo.php`
 - Foto opcional na ficha (reduzida a 320 px no navegador) aparece na carteirinha e nos avatares; e-mail passou a ser obrigatório
 - Nova aba **Privacidade** (Política de Privacidade, LGPD), com link na ficha e no rodapé
+- **Como publicar no site de teste** (o GitHub ainda não aparece conectado na Hostinger, então não há deploy automático): `git archive HEAD` → tirar `CLAUDE.md`, `PROJETO.md`, `README.md`, `docs/`, `ferramentas/` → acrescentar `api/config.local.php` → zip → `hosting_files_generate-upload-url` + upload TUS com curl → `hosting_websites_deploy-static-site-archive`. O deploy por arquivo **substitui tudo**, por isso o config vai dentro do zip. A rede do ambiente "Claudinho" libera `srv1079-files.hstgr.io` e o site de teste
+- Ficha nº 001 no banco de teste é um teste automático do Claude (teste-claude@example.com) — pode apagar pelo phpMyAdmin
+- E-mail sai pelo `mail()` do PHP com remetente `naoresponda@canseivoulerumlivro.com` (sem caixa de e-mail criada); conferir se chega e se não cai no spam
 - A página de teste do Claude (artifact) não fala com o servidor (`window.SEM_API`): lá o cadastro continua só no navegador
 - Falta: área da curadoria para ver as inscrições do servidor (hoje: phpMyAdmin no hPanel); login dos membros; levar check-ins, votos etc. para o banco
 - **Próximo passo pedido pela Amanda: área de assinantes com cobrança** (Clube Online)
