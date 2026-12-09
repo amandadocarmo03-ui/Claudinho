@@ -27,7 +27,7 @@ window.DADOS_INICIAIS = {
     nome: "",
     instagram: "canseideserblogger",
     foto: "img/criadora.jpg",
-    apresentacao: ""
+    apresentacao: "Uma mente inquieta apaixonada por pessoas e histórias. Nas redes sociais compartilha de tudo, inclusive leituras! Siga para conhecer mais!"
   },
 
   prateleiras: [

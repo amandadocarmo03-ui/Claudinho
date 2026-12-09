@@ -29,7 +29,8 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 - Nova aba **A criadora** com link para @canseideserblogger
 - Busca no topo (destaca os livros na estante) e filtros por ano; barra de navegação fixa no celular
 - Foto da criadora: `img/criadora.jpg` (recortada 4:5 para a moldura em arco) ✓
-- Falta: **nome** e **texto de apresentação** da criadora (`criadora` em `js/dados-iniciais.js`)
+- Texto de apresentação da criadora preenchido (09/12/2026) ✓
+- Falta: **nome** da criadora (`criadora.nome` em `js/dados-iniciais.js`)
 
 ### Gamificação e ranking (v0.3)
 - Pontos: presença em encontro +50 · livro lido +30 · resenha +15 · citação +10 · indicação +10
