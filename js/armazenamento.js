@@ -44,6 +44,16 @@
     ini.prateleiras.forEach((p, i) => {
       if (!salvo.prateleiras.some((x) => x.id === p.id)) salvo.prateleiras.splice(i, 0, copia(p));
     });
+    // v6: O pequeno príncipe (dez/2026) passa a ser a leitura do momento.
+    if ((salvo.versao || 0) < 6) {
+      const lp = salvo.livros.find((l) => l.id === "2026-12");
+      if (lp) lp.prateleira = "atual";
+    }
+    // v7: autora de Mesmo rio (ago/2026), que entrou sem autor na v5.
+    if ((salvo.versao || 0) < 7) {
+      const mr = salvo.livros.find((l) => l.id === "2026-08");
+      if (mr && !mr.autor) mr.autor = "Elisama Santos";
+    }
     salvo.livros.forEach((l) => {
       if (!salvo.prateleiras.some((p) => p.id === l.prateleira)) l.prateleira = "atual";
     });
