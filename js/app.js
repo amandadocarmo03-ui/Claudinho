@@ -1144,6 +1144,7 @@
             <label>Sua foto para a carteirinha <small>(opcional)</small> <input name="foto" type="file" accept="image/*"></label>
           </div>
           <label class="armadilha" aria-hidden="true">Não preencha <input name="site" tabindex="-1" autocomplete="off"></label>
+          <label class="caixa"><input type="checkbox" name="novidades"> <span>Quero receber novidades do clube por e-mail (livro do mês, encontros e convites). Dá para sair quando quiser.</span></label>
           <label class="caixa"><input type="checkbox" name="consentimento" required> <span>Li e concordo com a <a href="#privacidade" target="_blank">Política de Privacidade</a> e autorizo o clube a guardar estes dados para organizar encontros e benefícios.</span></label>
           <button class="botao" type="submit">Assinar a ficha</button>
         </form>
@@ -1189,7 +1190,8 @@
       const f = dadosDoFormulario(form);
       const generos = new FormData(form).getAll("genero");
       const armadilha = f.site;
-      delete f.genero; delete f.consentimento; delete f.site;
+      const novidades = form.elements.novidades.checked;
+      delete f.genero; delete f.consentimento; delete f.site; delete f.novidades;
       try { f.foto = await prepararFoto(campoFoto.files[0]); } catch (erro) { avisar(erro.message); return; }
       if (!f.foto) delete f.foto;
       let numero = D().membros.reduce((max, m) => Math.max(max, m.numero || 0), 0) + 1;
@@ -1198,7 +1200,7 @@
         try {
           const resp = await fetch(API + "cadastro.php", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...f, generos, consentimento: true, site: armadilha })
+            body: JSON.stringify({ ...f, generos, novidades, consentimento: true, site: armadilha })
           });
           const r = await resp.json().catch(() => ({}));
           if (!resp.ok || !r.ok) throw new Error(r.erro || "O servidor do clube não respondeu.");
@@ -1209,7 +1211,7 @@
           return;
         }
       }
-      const novo = { id: Dados.novoId("m"), numero, ...f, generos, cadastradoEm: new Date().toISOString() };
+      const novo = { id: Dados.novoId("m"), numero, ...f, generos, novidades, cadastradoEm: new Date().toISOString() };
       D().membros.push(novo);
       definirEu(novo.id);
       if (!Dados.salvar() && novo.foto) { delete novo.foto; Dados.salvar(); }
@@ -1810,14 +1812,15 @@
         <h3>Para que usamos</h3>
         <ul>
           <li>Organizar o clube: encontros, check-ins, carteirinha, benefícios dos parceiros e ranking.</li>
-          <li>Falar com você: e-mail de boas-vindas, avisos de encontros e do livro do mês, e o grupo do WhatsApp.</li>
+          <li>Falar com você: e-mail de boas-vindas, avisos de encontros e o grupo do WhatsApp.</li>
+          <li>Novidades por e-mail (livro do mês, convites, Clube Online): <b>só para quem marcar essa opção</b> na ficha. Todo e-mail traz um link para sair da lista.</li>
           <li>Celebrar: lembrar aniversários e conquistas dentro do clube.</li>
         </ul>
         <p>A base legal é o seu <b>consentimento</b>, dado ao marcar a caixa da ficha. Você pode retirá-lo quando quiser.</p>
 
         <h3>Quem vê os seus dados</h3>
         <p>Os outros membros veem apenas o que aparece nas áreas do clube: nome ou apelido, cidade, rede social, livro favorito, foto, leituras, resenhas, citações e pontos no ranking. E-mail, WhatsApp e data de nascimento completos ficam só com a organização.</p>
-        <p>Os dados ficam guardados nos servidores da Hostinger, empresa que hospeda o site. <b>Não vendemos nem compartilhamos</b> seus dados com mais ninguém. Os parceiros do clube de benefícios não recebem a lista de membros: você só mostra a sua carteirinha quando quiser usar um cupom.</p>
+        <p>Os dados ficam guardados nos servidores da Hostinger, empresa que hospeda o site. Quem aceita receber novidades tem nome e e-mail também no Hostinger Reach, a ferramenta de envio de e-mails do clube. <b>Não vendemos nem compartilhamos</b> seus dados com mais ninguém. Os parceiros do clube de benefícios não recebem a lista de membros: você só mostra a sua carteirinha quando quiser usar um cupom.</p>
 
         <h3>Por quanto tempo</h3>
         <p>Enquanto você fizer parte do clube. Se pedir para sair, apagamos a sua ficha e a sua foto em até 30 dias. Podemos manter apenas o que a lei exigir, como registros de pagamento do Clube Online.</p>

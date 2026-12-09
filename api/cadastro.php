@@ -34,6 +34,15 @@ if (!is_file($arquivoConfig)) {
     responder(503, ['ok' => false, 'erro' => 'O cadastro ainda não foi configurado no servidor.']);
 }
 $cfg = require $arquivoConfig;
+// Segredos que não podem se perder a cada publicação (ex.: chave do Reach) ficam
+// num arquivo fora do public_html, criado pela organização no Gerenciador de Arquivos.
+$arquivoExtra = dirname(__DIR__, 2) . '/config-clube.php';
+if (is_file($arquivoExtra)) {
+    $extra = require $arquivoExtra;
+    if (is_array($extra)) {
+        $cfg = array_merge($cfg, $extra);
+    }
+}
 
 $bruto = file_get_contents('php://input', false, null, 0, 2_000_000);
 $d = json_decode($bruto ?: '', true);
@@ -66,6 +75,7 @@ $desde = texto($d, 'desde', 7);
 if (!preg_match('/^\d{4}-\d{2}$/', $desde)) {
     $desde = null;
 }
+$novidades = !empty($d['novidades']);
 $generos = [];
 if (isset($d['generos']) && is_array($d['generos'])) {
     foreach (array_slice($d['generos'], 0, 20) as $g) {
@@ -94,12 +104,18 @@ try {
         desde CHAR(7) NULL,
         generos VARCHAR(600) NULL,
         livro_favorito VARCHAR(200) NULL,
+        aceita_novidades TINYINT(1) NOT NULL DEFAULT 0,
         foto VARCHAR(80) NULL,
         consentimento_em DATETIME NOT NULL,
         ip VARCHAR(45) NULL,
         criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         UNIQUE KEY email_unico (email)
     ) DEFAULT CHARSET=utf8mb4");
+    // Tabela criada antes desta coluna existir.
+    $colunas = $pdo->query("SHOW COLUMNS FROM membros LIKE 'aceita_novidades'")->fetchAll();
+    if (!$colunas) {
+        $pdo->exec('ALTER TABLE membros ADD aceita_novidades TINYINT(1) NOT NULL DEFAULT 0 AFTER livro_favorito');
+    }
 } catch (Throwable $e) {
     error_log('cadastro: banco indisponível: ' . $e->getMessage());
     responder(503, ['ok' => false, 'erro' => 'O banco de dados do clube não respondeu.']);
@@ -144,8 +160,8 @@ if ($fotoBruta !== '') {
 }
 
 $q = $pdo->prepare('INSERT INTO membros
-    (nome, apelido, email, telefone, nascimento, cidade, rede, desde, generos, livro_favorito, foto, consentimento_em, ip)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)');
+    (nome, apelido, email, telefone, nascimento, cidade, rede, desde, generos, livro_favorito, aceita_novidades, foto, consentimento_em, ip)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)');
 $q->execute([
     $nome,
     texto($d, 'apelido', 80) ?: null,
@@ -157,10 +173,17 @@ $q->execute([
     $desde,
     $generos ? implode(', ', $generos) : null,
     texto($d, 'livroFavorito', 200) ?: null,
+    $novidades ? 1 : 0,
     $foto,
     $ip,
 ]);
 $numero = (int) $pdo->lastInsertId();
+
+$noReach = false;
+if ($novidades) {
+    require __DIR__ . '/reach.php';
+    $noReach = adicionarAoReach($cfg, $email, $nome, $cfg['reach_etiquetas'] ?? []);
+}
 
 require __DIR__ . '/email-boas-vindas.php';
 $enviado = enviarBoasVindas($cfg, $email, texto($d, 'apelido', 80) ?: explode(' ', $nome)[0], $numero);
@@ -176,4 +199,4 @@ if (!empty($cfg['email_aviso'])) {
     ]);
 }
 
-responder(201, ['ok' => true, 'numero' => $numero, 'email_enviado' => $enviado]);
+responder(201, ['ok' => true, 'numero' => $numero, 'email_enviado' => $enviado, 'novidades' => $noReach]);

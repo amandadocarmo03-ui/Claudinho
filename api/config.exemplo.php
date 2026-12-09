@@ -15,6 +15,10 @@ return [
     'smtp_porta' => 465,
     'smtp_usuario' => '',
     'smtp_senha' => '',
+    // Hostinger Reach (e-mail marketing). O token NÃO fica aqui: vai no arquivo
+    // config-clube.php, uma pasta acima do public_html:  <?php return ['reach_token' => '...'];
+    'reach_perfil' => '',
+    'reach_etiquetas' => [],
     // Opcional: recebe um aviso a cada nova inscrição. Vazio desliga o aviso.
     'email_aviso' => '',
     // Endereço público do site, usado nos links do e-mail.

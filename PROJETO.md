@@ -104,6 +104,11 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 - Ficha nº 001 no banco de teste é um teste automático do Claude (teste-claude@example.com) — pode apagar pelo phpMyAdmin
 - E-mail **não chegou** no Gmail (09/12/2026): o DNS do domínio está com SPF `-all`, DMARC `reject` e MX nulo (padrão de domínio sem e-mail), então qualquer envio é recusado. Solução: a Amanda ativa o e-mail grátis do plano no hPanel para `canseivoulerumlivro.com` (cria MX, SPF e DKIM), eu crio a caixa remetente e preencho `smtp_usuario`/`smtp_senha` no `config.local.php`. O envio autenticado por SMTP já está pronto em `api/enviar-email.php`
 - A página de teste do Claude (artifact) não fala com o servidor (`window.SEM_API`): lá o cadastro continua só no navegador
+- **E-mail marketing: Hostinger Reach** (plano Reach 100, em teste até 09/12/2027: 100 contatos, 200 e-mails/mês). Perfil `621987b5-…`, domínio `canseivoulerumlivro.com` conectado como remetente (`contato@`), etiquetas `membro` e `assinante`, formulário "Cadastro no site"
+  - DNS ajustado em 09/12/2026: SPF `include:_spf.reach.hostinger.com include:_spf.mail.hostinger.com ~all`, DKIM `reach-a/b._domainkey`, DMARC `p=none`
+  - Ficha ganhou a caixa separada "Quero receber novidades" (LGPD); só quem marca vai para o Reach (`api/reach.php`, etiqueta `membro`)
+  - Falta: **token de API do Reach** num arquivo `config-clube.php` uma pasta acima do `public_html` (a Amanda cria no Gerenciador de Arquivos; nunca no Git nem no zip); automações (boas-vindas, Clube Online) são montadas na tela do Reach
+  - Falta: caixa de e-mail do domínio (a Amanda não conseguiu criar `contato@` no hPanel) para o e-mail de boas-vindas transacional por SMTP
 - Falta: área da curadoria para ver as inscrições do servidor (hoje: phpMyAdmin no hPanel); login dos membros; levar check-ins, votos etc. para o banco
 - **Próximo passo pedido pela Amanda: área de assinantes com cobrança** (Clube Online)
 
