@@ -319,7 +319,7 @@
     });
   }
 
-  function boasVindas() {
+  function boasVindas(novoMembro = false) {
     const e = eu();
     if (!e) return;
     const p = pontosDe(e.id);
@@ -338,8 +338,9 @@
       </div>
       <p>Nível <b>${esc(n.nome)}</b>${n.proximo ? ` · faltam ${n.faltam} pontos para <b>${esc(n.proximo)}</b>` : ""}</p>
       ${proximo ? `<p>Próximo encontro: <b>${formatarData(proximo.data)}</b>${proximo.local ? " · " + esc(proximo.local) : ""}</p>` : ""}
+      ${novoMembro && linkGrupo() ? `<p>Último passo: entre no grupo do clube, é por lá que combinamos tudo.</p><div class="heroi__acoes" style="justify-content:center">${botaoGrupo()}</div>` : ""}
       <div class="heroi__acoes" style="justify-content:center">
-        <a class="botao" href="#checkin" data-fechar>Minha jornada</a>
+        <a class="botao${novoMembro && linkGrupo() ? " botao--secundario" : ""}" href="#checkin" data-fechar>Minha jornada</a>
         <a class="botao botao--secundario" href="#ranking" data-fechar>Ranking</a>
       </div>
     </div>`);
@@ -1148,7 +1149,7 @@
       const novo = { id: Dados.novoId("m"), numero, ...f, generos, cadastradoEm: new Date().toISOString() };
       D().membros.push(novo);
       definirEu(novo.id);
-      Dados.salvar(); telaMembros(); boasVindas();
+      Dados.salvar(); telaMembros(); boasVindas(true);
     });
     $("#busca-membro").addEventListener("input", (e) => {
       const q = e.target.value.toLowerCase();
@@ -1524,6 +1525,9 @@
      INÍCIO
      ========================================================= */
   const criadora = () => window.DADOS_INICIAIS.criadora || {};
+  const linkGrupo = () => (window.DADOS_INICIAIS.whatsapp || {}).grupo || "";
+  const botaoGrupo = (classe = "botao") => linkGrupo()
+    ? `<a class="${classe}" href="${esc(linkGrupo())}" target="_blank" rel="noopener">${icone("whatsapp")} Entrar no grupo do WhatsApp</a>` : "";
 
   function retratoHTML(legenda) {
     const c = criadora();
@@ -1718,7 +1722,7 @@
         <div class="container">
           <h2>Cansou de só <em>pensar</em> em ler?</h2>
           <p>Então vem. O próximo livro já está na estante esperando por você.</p>
-          <div class="heroi__acoes"><a class="botao" href="#membros">Quero participar</a></div>
+          <div class="heroi__acoes"><a class="botao" href="#membros">Quero participar</a>${botaoGrupo("botao botao--claro")}</div>
         </div>
       </section>`;
 
@@ -1828,6 +1832,8 @@
     $("#nome-clube").alt = D().clube.nome;
     $("#lema-clube").textContent = D().clube.lema;
     $("#ano-atual").textContent = new Date().getFullYear();
+    const zap = $("#rodape-whatsapp");
+    if (zap && linkGrupo()) { zap.href = linkGrupo(); zap.hidden = false; }
     document.title = D().clube.nome;
   }
 

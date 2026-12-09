@@ -68,7 +68,8 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 - [ ] **Aba da criadora** — apresentação de quem criou o clube + link para o Instagram **@canseideserblogger**
   - Pode ser feito já. Precisa de: foto, texto de apresentação e outros links (se houver)
 - [ ] **WhatsApp**
-  - Simples (já dá): botões "Falar no WhatsApp" e "Entrar no grupo" com links `wa.me` / convite do grupo
+  - [x] Botão "Entrar no grupo do WhatsApp" (09/12/2026): chamada final da Início, rodapé e boas-vindas logo após o cadastro. Link em `whatsapp.grupo` (`js/dados-iniciais.js`)
+  - [ ] "Falar no WhatsApp" (número para contato): falta o número
   - Automático (envio de mensagens pelo site): WhatsApp Business API (Meta, ou provedores como Twilio/Z-API) — pago, precisa de servidor e de modelos de mensagem aprovados
 - [ ] **Newsletter e avisos por e-mail automáticos** (novo livro do mês, lembrete de encontro, aniversário)
   - Serviços: Brevo, MailerLite, Mailchimp ou Resend
@@ -76,7 +77,7 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 - [ ] **Incluir automaticamente no grupo quem se cadastra**
   - O WhatsApp não permite adicionar pessoas a grupos automaticamente por vias oficiais (e as não oficiais podem banir o número)
   - Alternativa: ao concluir o cadastro, mostrar o convite do grupo e enviá-lo também por e-mail/WhatsApp — a pessoa entra com um toque
-  - Confirmar: o "grupo" é do WhatsApp?
+  - Confirmado: o grupo é do WhatsApp; o convite aparece na boas-vindas após o cadastro
 
 **Informações que faltam**
 - [x] Livros de jul a dez/2026 (dados v5)

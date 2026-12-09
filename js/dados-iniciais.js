@@ -30,6 +30,11 @@ window.DADOS_INICIAIS = {
     apresentacao: "Amanda é uma mente inquieta apaixonada por pessoas e histórias. Nas redes sociais compartilha de tudo, inclusive leituras! Siga para conhecer mais!"
   },
 
+  // Link de convite do grupo do WhatsApp (botões "Entrar no grupo"). Vazio esconde os botões.
+  whatsapp: {
+    grupo: "https://chat.whatsapp.com/GeXFqbUqHQI2VyrSvWI2Xq"
+  },
+
   prateleiras: [
     { id: "2024", rotulo: "2024 · Primeiro ano" },
     { id: "2025", rotulo: "2025 · Segundo ano" },
