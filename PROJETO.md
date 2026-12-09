@@ -110,7 +110,7 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
   - Falta: **token de API do Reach** num arquivo `config-clube.php` uma pasta acima do `public_html` (a Amanda cria no Gerenciador de Arquivos; nunca no Git nem no zip); automações (boas-vindas, Clube Online) são montadas na tela do Reach
   - Caixa `contato@canseivoulerumlivro.com` criada em 09/12/2026 (Starter Business Email, teste grátis até 09/12/2027, 2 vagas). Criar a caixa refez o DNS de e-mail e apagou o include do Reach no SPF e os DKIM `reach-a/b` — recolocados no mesmo dia. **Se o DNS de e-mail for refeito de novo, conferir isso.**
   - Automação "Boas-vindas ao Clube de Leitura" (`3a935481-…`): gatilho "novo contato", envia o modelo "Boas-vindas ao clube" de `contato@`. Estava em **rascunho** em 09/12/2026 — a Amanda precisa publicar
-  - Falta: senha do SMTP para o e-mail de boas-vindas transacional (`smtp_usuario`/`smtp_senha` no `config.local.php` do servidor)
+  - Senha da contato@ e chave do Reach: a Amanda preenche em `api/configurar.php` (página no site). Ela só salva se a senha fizer login SMTP de verdade e a chave do Reach responder; grava `config-clube.php` fora do `public_html` (mesma pasta de `dados-clube`)
 - Falta: área da curadoria para ver as inscrições do servidor (hoje: phpMyAdmin no hPanel); login dos membros; levar check-ins, votos etc. para o banco
 - **Próximo passo pedido pela Amanda: área de assinantes com cobrança** (Clube Online)
 
