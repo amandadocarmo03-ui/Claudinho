@@ -80,7 +80,8 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 **Informações que faltam**
 - [x] Livros de jul a dez/2026 (dados v5)
 - [x] *Mesmo rio* é de Elisama Santos (dados v7)
-- [ ] Confirmar os autores preenchidos pelo Claude (Harpman, Nettel, Sunyi Dean, Florence Knapp, Saint-Exupéry)
+- [x] *Única filha* é de Anna Snoekstra (corrigido na v8)
+- [ ] Confirmar os autores preenchidos pelo Claude (Harpman, Sunyi Dean, Florence Knapp, Saint-Exupéry)
 - [x] *O pequeno príncipe* (dez/2026) é o "lendo agora" — prateleira `atual` (dados v6)
 - [ ] Quando virar o mês, mover o livro de dezembro para a prateleira do semestre e pôr o de janeiro em `atual`
 - [ ] Parceiros reais do clube de benefícios (nome, benefício, cupom, presenças mínimas) — hoje há 2 de exemplo

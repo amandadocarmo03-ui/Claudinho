@@ -54,6 +54,11 @@
       const mr = salvo.livros.find((l) => l.id === "2026-08");
       if (mr && !mr.autor) mr.autor = "Elisama Santos";
     }
+    // v8: Única filha (set/2026) é de Anna Snoekstra, não de Guadalupe Nettel.
+    if ((salvo.versao || 0) < 8) {
+      const uf = salvo.livros.find((l) => l.id === "2026-09");
+      if (uf && uf.autor === "Guadalupe Nettel") uf.autor = "Anna Snoekstra";
+    }
     salvo.livros.forEach((l) => {
       if (!salvo.prateleiras.some((p) => p.id === l.prateleira)) l.prateleira = "atual";
     });
