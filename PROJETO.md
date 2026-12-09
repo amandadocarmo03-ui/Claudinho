@@ -68,7 +68,7 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 - [ ] **Aba da criadora** — apresentação de quem criou o clube + link para o Instagram **@canseideserblogger**
   - Pode ser feito já. Precisa de: foto, texto de apresentação e outros links (se houver)
 - [ ] **WhatsApp**
-  - [x] Botão "Entrar no grupo do WhatsApp" (09/12/2026): chamada final da Início, rodapé e boas-vindas logo após o cadastro. Link em `whatsapp.grupo` (`js/dados-iniciais.js`)
+  - [x] Botão "Entrar no grupo do WhatsApp" (09/12/2026): chamada final da Início, rodapé e boas-vindas logo após o cadastro. Link em `whatsapp.grupo` (`js/dados-iniciais.js`). Decisão: o convite fica **público** (visível para qualquer visitante)
   - [ ] "Falar no WhatsApp" (número para contato): falta o número
   - Automático (envio de mensagens pelo site): WhatsApp Business API (Meta, ou provedores como Twilio/Z-API) — pago, precisa de servidor e de modelos de mensagem aprovados
 - [ ] **Newsletter e avisos por e-mail automáticos** (novo livro do mês, lembrete de encontro, aniversário)
