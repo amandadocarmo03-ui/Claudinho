@@ -168,10 +168,12 @@ $enviado = enviarBoasVindas($cfg, $email, texto($d, 'apelido', 80) ?: explode(' 
 if (!empty($cfg['email_aviso'])) {
     $assunto = '=?UTF-8?B?' . base64_encode('Nova inscrição no clube: ' . $nome) . '?=';
     $corpo = "Nº {$numero}\nNome: {$nome}\nE-mail: {$email}\nCidade: " . texto($d, 'cidade', 80) . "\n";
-    @mail($cfg['email_aviso'], $assunto, $corpo, implode("\r\n", [
+    require_once __DIR__ . '/enviar-email.php';
+    enviarEmail($cfg, $cfg['email_aviso'], $assunto, $corpo, [
         'From: ' . $cfg['email_remetente'],
+        'MIME-Version: 1.0',
         'Content-Type: text/plain; charset=UTF-8',
-    ]), '-f' . $cfg['email_remetente']);
+    ]);
 }
 
 responder(201, ['ok' => true, 'numero' => $numero, 'email_enviado' => $enviado]);

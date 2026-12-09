@@ -66,7 +66,8 @@ HTML;
     ];
     $assunto = '=?UTF-8?B?' . base64_encode("Boas-vindas ao clube, {$nome}! 📚") . '?=';
 
-    $ok = @mail($para, $assunto, $corpo, implode("\r\n", $cabecalhos), '-f' . $remetente);
+    require_once __DIR__ . '/enviar-email.php';
+    $ok = enviarEmail($cfg, $para, $assunto, $corpo, $cabecalhos);
     if (!$ok) {
         error_log('cadastro: e-mail de boas-vindas não saiu para o membro nº ' . $numero);
     }
