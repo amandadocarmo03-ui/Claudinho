@@ -1,6 +1,6 @@
 # Diário do projeto — site do clube "Cansei! Vou ler um livro."
 
-Última atualização: 09/10/2026 · versão guardada: **v0.1-teste** (commit `3078bb1`) · visual atual: **v0.2** (aprovado pela Amanda)
+Última atualização: 09/12/2026 · versão guardada: **v0.1-teste** (commit `3078bb1`) · visual atual: **v0.2** (aprovado pela Amanda)
 
 ## Onde estamos
 
@@ -11,7 +11,7 @@ Primeira versão completa, em fase de **refinamento antes de ir para o ambiente 
 - Código: branch `claude/book-club-website-273xna`; a v0.1-teste é o commit `3078bb1` (para voltar a ela: `git checkout 3078bb1`)
 
 ### O que já existe
-- **Estante** com os 31 livros de jan/2024 a jun/2026 (importados da planilha do clube), em prateleiras por ano.
+- **Estante** com os 37 livros de jan/2024 a dez/2026 (importados da planilha do clube), em prateleiras por ano/semestre. Jul–dez/2026 vieram da planilha devolvida pela Amanda em 09/12/2026 (dados v5).
 - **Encontros** com confirmação de presença ("Vou!") e check-in no dia.
 - **Check-in**: diário de leituras com nota (1 a 5), resenha e presenças.
 - **Membros**: ficha de inscrição e fichário com número de sócio.
@@ -78,7 +78,9 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
   - Confirmar: o "grupo" é do WhatsApp?
 
 **Informações que faltam**
-- [ ] Livros de jul, ago e set/2026 e o livro atual
+- [x] Livros de jul a dez/2026 (dados v5)
+- [ ] Autor de *Mesmo rio* (ago/2026) e confirmar os autores preenchidos pelo Claude (Harpman, Nettel, Sunyi Dean, Florence Knapp, Saint-Exupéry)
+- [ ] Livro "lendo agora" (hoje a abertura mostra *O pequeno príncipe* como "Última leitura do clube")
 - [ ] Parceiros reais do clube de benefícios (nome, benefício, cupom, presenças mínimas) — hoje há 2 de exemplo
 - [ ] Datas dos encontros (passados e próximos)
 
@@ -87,6 +89,11 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
   - https://literaturaclassica.com.br/catalogo — **fontes, cores e navegabilidade**
   - https://clubedolivropriolikarnal.com.br/lista-de-espera/ — **clareza dos dados e estética mais moderna** → mapa em `docs/referencias/prioli-karnal.md`
   - (Os sites não abrem no ambiente do Claude: rede bloqueada. Falta o mapa do Literatura Clássica.)
+
+**Hostinger (09/12/2026)**
+- Domínio **canseivoulerumlivro.com** registrado (até 09/12/2029) + plano **Premium Web Hosting** (até 09/12/2027); renovação automática desligada nos dois
+- GitHub já conectado no hPanel; o site ainda **não foi criado** na hospedagem — a Amanda quer terminar os refinamentos antes
+- Próximo passo: criar o site na hospedagem e publicar via Git (estático), escolhendo a branch
 
 **Para subir ao ambiente online** — guia completo em `docs/guia-ambiente-online.md`
 - Decisão (09/10/2026): pagamento pelo **Mercado Pago** (Assinaturas)

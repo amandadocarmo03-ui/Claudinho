@@ -12,7 +12,7 @@
  *   - exemplo:    true = livro de demonstração (apague ao incluir os reais)
  */
 window.DADOS_INICIAIS = {
-  versao: 4,
+  versao: 5,
 
   clube: {
     nome: "Cansei! Vou ler um livro.",
@@ -34,6 +34,7 @@ window.DADOS_INICIAIS = {
     { id: "2024", rotulo: "2024 · Primeiro ano" },
     { id: "2025", rotulo: "2025 · Segundo ano" },
     { id: "2026-1", rotulo: "2026 · 1º semestre" },
+    { id: "2026-2", rotulo: "2026 · 2º semestre" },
     { id: "atual", rotulo: "Lendo agora & próximos" }
   ],
 
@@ -68,7 +69,13 @@ window.DADOS_INICIAIS = {
     { id: "2026-03", titulo: "Os sussurros", autor: "Ashley Audrain", prateleira: "2026-1", mes: 3, ano: 2026 },
     { id: "2026-04", titulo: "10 minutos e 38 segundos neste mundo estranho", autor: "Elif Shafak", prateleira: "2026-1", mes: 4, ano: 2026 },
     { id: "2026-05", titulo: "O alquimista", autor: "Paulo Coelho", prateleira: "2026-1", mes: 5, ano: 2026 },
-    { id: "2026-06", titulo: "A sombra do vento", autor: "Carlos Ruiz Zafón", prateleira: "2026-1", mes: 6, ano: 2026 }
+    { id: "2026-06", titulo: "A sombra do vento", autor: "Carlos Ruiz Zafón", prateleira: "2026-1", mes: 6, ano: 2026 },
+    { id: "2026-07", titulo: "Eu que nunca conheci os homens", autor: "Jacqueline Harpman", prateleira: "2026-2", mes: 7, ano: 2026 },
+    { id: "2026-08", titulo: "Mesmo rio", autor: "", prateleira: "2026-2", mes: 8, ano: 2026 },
+    { id: "2026-09", titulo: "Única filha", autor: "Guadalupe Nettel", prateleira: "2026-2", mes: 9, ano: 2026 },
+    { id: "2026-10", titulo: "Devoradores de livros", autor: "Sunyi Dean", prateleira: "2026-2", mes: 10, ano: 2026 },
+    { id: "2026-11", titulo: "Os nomes", autor: "Florence Knapp", prateleira: "2026-2", mes: 11, ano: 2026 },
+    { id: "2026-12", titulo: "O pequeno príncipe", autor: "Antoine de Saint-Exupéry", prateleira: "2026-2", mes: 12, ano: 2026 }
   ],
 
   encontros: [],
