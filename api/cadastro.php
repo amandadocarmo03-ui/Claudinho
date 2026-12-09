@@ -131,7 +131,9 @@ if ($fotoBruta !== '') {
     if (!$info || $info[2] !== IMAGETYPE_JPEG) {
         responder(422, ['ok' => false, 'erro' => 'A foto não pôde ser lida.']);
     }
-    $pasta = dirname(__DIR__) . '/dados/fotos';
+    // Fora do public_html: assim cada nova publicação do site não apaga as fotos
+    // e elas nunca ficam acessíveis por endereço da web.
+    $pasta = dirname(__DIR__, 2) . '/dados-clube/fotos';
     if (!is_dir($pasta) && !mkdir($pasta, 0750, true)) {
         responder(500, ['ok' => false, 'erro' => 'Não foi possível guardar a foto.']);
     }

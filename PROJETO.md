@@ -96,7 +96,7 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
   - (Os sites não abrem no ambiente do Claude: rede bloqueada. Falta o mapa do Literatura Clássica.)
 
 **Cadastro online (09/12/2026)** — site de teste: https://teste.canseivoulerumlivro.com
-- Ficha envia para `api/cadastro.php` (PHP + MySQL da Hostinger, banco `u982995533_clube`), guarda a foto em `dados/fotos/` (bloqueada ao público) e manda e-mail de boas-vindas (`api/email-boas-vindas.php`)
+- Ficha envia para `api/cadastro.php` (PHP + MySQL da Hostinger, banco `u982995533_clube`), guarda a foto em `dados-clube/fotos/`, **fora** do `public_html` (cada publicação por arquivo substitui o `public_html` inteiro) e manda e-mail de boas-vindas (`api/email-boas-vindas.php`)
 - Senhas do banco e remetente ficam em `api/config.local.php`, só no servidor (fora do Git); modelo em `api/config.exemplo.php`
 - Foto opcional na ficha (reduzida a 320 px no navegador) aparece na carteirinha e nos avatares; e-mail passou a ser obrigatório
 - Nova aba **Privacidade** (Política de Privacidade, LGPD), com link na ficha e no rodapé
