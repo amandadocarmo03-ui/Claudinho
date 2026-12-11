@@ -60,7 +60,11 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
   - Precisa do banco de dados e do login (ver "Para subir ao ambiente online")
   - Pagamento recorrente no Brasil: Mercado Pago, Asaas, Pagar.me ou Stripe (comparar taxas, Pix/cartão/boleto)
   - Caminho sugerido: 1º link de assinatura do próprio provedor (sem servidor); 2º confirmação automática do pagamento (webhook) liberando o acesso do membro
-  - A definir: valor, o que o membro online recebe, se presenciais também pagam, forma de pagamento preferida
+  - **Decisões da Amanda (11/12/2026):** plano **mensal** + plano **anual com desconto**; assinante recebe o **link do encontro online ao vivo** por e-mail automático (sem gravações, sem material de leitura, sem livro físico) e **descontos exclusivos de parceiros**; encontros **presenciais seguem gratuitos** e separados — quem quer o online paga, inclusive quem vai ao presencial; **sem período de teste**; conta Mercado Pago **PJ** (empresa no Simples Nacional)
+  - Proposta técnica: mensal = assinatura recorrente no cartão (Mercado Pago Assinaturas); anual = pagamento único (Pix, cartão parcelado ou boleto) com acesso por 12 meses; e-mail do link do encontro sai do site só para assinantes em dia (ao cadastrar o encontro no painel + lembrete na véspera)
+  - Lembrar: direito de arrependimento de 7 dias (CDC art. 49) vale mesmo sem período de teste; nota fiscal (NFS-e) e CNAE: confirmar com o contador
+  - A definir: valores (mensal e anual), frequência e plataforma dos encontros online (Meet/Zoom), regra de cancelamento
+- [ ] **Painel da administradora** (`/admin`, login por link no e-mail): inscritos (+ planilha), parceiros (nome, logo, categoria, benefício, como usar, link, endereço, validade, todos/só assinantes, ativo), livro do mês e estante, encontros, assinantes, configurações. Substitui a curadoria por PIN
 - [ ] **Link de afiliado da Amazon em cada livro** — botão "Comprar na Amazon" no detalhe do livro
   - Pode ser feito já (sem servidor). Precisa do **ID de associado** (ex.: `nome-20`)
   - Link por busca (título + autor) funciona para todos; link direto por ASIN é mais certeiro (pode ser preenchido aos poucos)
