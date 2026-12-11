@@ -101,7 +101,7 @@
   }
   const SOBRANCELHAS = {
     privacidade: "Seus dados",
-    estante: "Acervo do clube", encontros: "Agenda", checkin: "Meu diário", membros: "Comunidade", ranking: "Quadro de honra",
+    estante: "Acervo do clube", encontros: "Agenda", checkin: "Meu diário", membros: "Ficha de membro", ranking: "Quadro de honra",
     beneficios: "Clube de vantagens", votacao: "Votação", citacoes: "Mural", painel: "Em números"
   };
   // Título com a última palavra em destaque (itálico vermelho), como nos títulos editoriais.
@@ -352,27 +352,17 @@
   function boasVindas(novoMembro = false) {
     const e = eu();
     if (!e) return;
-    const p = pontosDe(e.id);
-    const n = nivelDe(p);
-    const s = estatisticasDe(e.id);
-    const pos = posicaoDe(e.id);
-    const proximo = [...D().encontros].filter((x) => dataLocal(x.data) >= hoje()).sort((a, b) => a.data.localeCompare(b.data))[0];
+    const proximo = [...D().encontros].filter((x) => x.tipo !== "online" && dataLocal(x.data) >= hoje()).sort((a, b) => a.data.localeCompare(b.data))[0];
     abrirModal(`<div class="celebracao">
       ${avatar(e, "avatar--grande")}
-      <span class="sobrancelha">Que bom te ver</span>
-      <h3>Olá, ${esc(primeiroNome(e))}!</h3>
-      <div class="mini-placar">
-        <div><strong>${p}</strong><span>pontos</span></div>
-        <div><strong>${pos ? pos + "º" : "—"}</strong><span>no ranking</span></div>
-        <div><strong>${s.sequencia}</strong><span>em sequência</span></div>
-      </div>
-      <p>Nível <b>${esc(n.nome)}</b>${n.proximo ? ` · faltam ${n.faltam} pontos para <b>${esc(n.proximo)}</b>` : ""}</p>
+      <span class="sobrancelha">${novoMembro ? "Ficha assinada" : "Que bom te ver"}</span>
+      <h3>${novoMembro ? "Bem-vinda(o) ao clube" : "Olá"}, ${esc(primeiroNome(e))}!</h3>
+      ${e.numero ? `<p>Você é o membro <b>nº ${String(e.numero).padStart(3, "0")}</b>. Sua carteirinha está na aba Benefícios.</p>` : ""}
       ${proximo ? `<p>Próximo encontro: <b>${formatarData(proximo.data)}</b>${proximo.local ? " · " + esc(proximo.local) : ""}</p>` : ""}
       ${novoMembro && API && e.email ? `<p>Enviamos um e-mail de boas-vindas para <b>${esc(e.email)}</b>.</p>` : ""}
       ${novoMembro && linkGrupo() ? `<p>Último passo: entre no grupo do clube, é por lá que combinamos tudo.</p><div class="heroi__acoes" style="justify-content:center">${botaoGrupo()}</div>` : ""}
       <div class="heroi__acoes" style="justify-content:center">
-        <a class="botao${novoMembro && linkGrupo() ? " botao--secundario" : ""}" href="#checkin" data-fechar>Minha jornada</a>
-        <a class="botao botao--secundario" href="#ranking" data-fechar>Ranking</a>
+        <a class="botao${novoMembro && linkGrupo() ? " botao--secundario" : ""}" href="#beneficios" data-fechar>Ver minha carteirinha</a>
       </div>
     </div>`);
   }
@@ -717,7 +707,7 @@
     const prateleiras = D().prateleiras.filter((p) => !filtroEstante.prateleira || p.id === filtroEstante.prateleira);
     const achados = filtroEstante.texto ? livros.filter(combinaBusca) : null;
     conteudo.innerHTML = `
-      ${cabecalho("A estante do clube", `${livros.filter((l) => !l.exemplo).length} livros lidos juntos desde 2024, um por mês. Toque numa lombada para ver notas, leitores e resenhas.`)}
+      ${cabecalho("A estante do clube", `${livros.filter((l) => !l.exemplo).length} livros lidos juntos desde 2024, um por mês. Toque numa lombada para ver os detalhes.`)}
       ${temExemplo ? `<p class="legenda-estante">Os livros marcados como exemplo são só demonstração — entre na curadoria e cole a lista real do clube.</p>` : ""}
       <div class="barra-acoes">
         <div class="pilulas" role="group" aria-label="Filtrar por prateleira">
@@ -846,14 +836,14 @@
           <p class="destaque" style="font-family:var(--fonte-display);font-size:1.2rem">${esc(l.autor)}</p>
           <p>${pratel ? esc(pratel.rotulo) : ""}${l.mes ? ` · ${MESES_LONGOS[l.mes - 1]}` : ""}${l.ano ? ` de ${l.ano}` : ""}
             ${l.exemplo ? ` <span class="selo selo--exemplo">exemplo</span>` : ""}</p>
-          <p>${media ? `${estrelasFixas(media)} ${media.toFixed(1)} ` : "Ainda sem notas "}· ${leitores.length} leitor(es)</p>
-          ${eu_ ? (jaLi
+          ${EM_BREVE.checkin ? "" : `<p>${media ? `${estrelasFixas(media)} ${media.toFixed(1)} ` : "Ainda sem notas "}· ${leitores.length} leitor(es)</p>`}
+          ${EM_BREVE.checkin ? "" : eu_ ? (jaLi
             ? `<p>✦ Você já leu este livro.</p>`
             : `<a class="botao botao--verde" href="#checkin" data-fechar>Registrar minha leitura</a>`) : ""}
         </div>
       </div>
-      ${leitores.length ? `<h3 class="titulo-bloco">Quem leu</h3><p>${leitores.map((x) => esc(membro(x.membroId)?.nome || "—")).join(", ")}</p>` : ""}
-      ${resenhas.length ? `<h3 class="titulo-bloco">Resenhas</h3>${resenhas.map((r) => `
+      ${!EM_BREVE.checkin && leitores.length ? `<h3 class="titulo-bloco">Quem leu</h3><p>${leitores.map((x) => esc(membro(x.membroId)?.nome || "—")).join(", ")}</p>` : ""}
+      ${!EM_BREVE.checkin && resenhas.length ? `<h3 class="titulo-bloco">Resenhas</h3>${resenhas.map((r) => `
         <blockquote class="citacao" style="font-size:1.05rem;margin-bottom:12px">${esc(r.resenha)}
           <footer>— ${esc(membro(r.membroId)?.nome || "")} ${estrelasFixas(r.nota)}</footer></blockquote>`).join("")}` : ""}
       <div class="somente-curadoria">
@@ -911,7 +901,9 @@
       const assinante = eu_ && assinaturaAtiva(eu_.id);
       const linkSala = e.link || D().online.sala;
       let acao = "";
-      if (online && !assinante && !fiz) {
+      if (EM_BREVE.checkin) {
+        // Presença e check-in chegam em janeiro, junto com o login do membro.
+      } else if (online && !assinante && !fiz) {
         acao = `<a class="botao botao--pequeno botao--secundario" href="#online">Assinar para participar</a>`;
       } else if (eu_) {
         acao = passado || ehHoje
@@ -922,10 +914,9 @@
       return `<article class="encontro ${passado ? "encontro--passado" : ""}">
         <div class="encontro__data"><strong>${d.getDate()}</strong><span>${MESES[d.getMonth()]} ${d.getFullYear()}</span></div>
         <div>
-          <h4>${l ? esc(l.titulo) : esc(e.titulo || "Encontro do clube")} ${online ? `<span class="chip-online">Online · assinantes</span>` : ""}</h4>
+          <h4>${l ? esc(l.titulo) : esc(e.titulo || "Encontro do clube")} ${online ? `<span class="chip-online">Clube Online · em breve</span>` : ""}</h4>
           <p>${e.hora ? esc(e.hora) + " · " : ""}${esc(e.local || (online ? "Sala online" : "Local a definir"))}</p>
           ${e.obs ? `<p><i>${esc(e.obs)}</i></p>` : ""}
-          <p>${passado || ehHoje ? `${presentes.length} presença(s) registrada(s)` : `${confirmados.length} confirmação(ões)`}</p>
         </div>
         <div class="encontro__acoes">
           ${acao}
@@ -936,8 +927,7 @@
     };
 
     conteudo.innerHTML = `
-      ${cabecalho("Encontros", "Datas marcadas no calendário do clube")}
-      ${seletorMembro()}
+      ${cabecalho("Encontros", "Datas marcadas no calendário do clube. Os encontros presenciais são gratuitos.")}
       <h3 class="titulo-bloco">Próximos encontros</h3>
       ${proximos.length ? proximos.map(item).join("") : `<p class="vazio">Nenhum encontro marcado por enquanto.</p>`}
       <h3 class="titulo-bloco">Encontros que já aconteceram</h3>
@@ -1120,9 +1110,9 @@
     const membros = [...D().membros].sort((a, b) => a.nome.localeCompare(b.nome));
     const curadoria = emCuradoria();
     conteudo.innerHTML = `
-      ${cabecalho("Membros do Clube", `${membros.length} leitor(es) com ficha na biblioteca`)}
-      <details class="caixa-destaque" ${membros.length ? "" : "open"}>
-        <summary>Ficha de inscrição</summary>
+      ${cabecalho("Faça parte do clube", "Preencha a ficha e ganhe sua carteirinha de membro. Os encontros presenciais são gratuitos.")}
+      <div class="caixa-destaque">
+        <h3 style="margin-bottom:4px">Ficha de inscrição</h3>
         <form class="formulario" id="form-membro" style="margin-top:14px">
           <div class="campos">
             <label>Nome completo <input name="nome" required autocomplete="name"></label>
@@ -1148,32 +1138,6 @@
           <label class="caixa"><input type="checkbox" name="consentimento" required> <span>Li e concordo com a <a href="#privacidade" target="_blank">Política de Privacidade</a> e autorizo o clube a guardar estes dados para organizar encontros e benefícios.</span></label>
           <button class="botao" type="submit">Assinar a ficha</button>
         </form>
-      </details>
-
-      <div class="barra-acoes">
-        <input type="search" id="busca-membro" placeholder="Procurar membro…" style="flex:1;max-width:320px">
-        <span class="somente-curadoria"><button class="botao botao--pequeno botao--secundario" id="exportar-membros" type="button">Baixar lista (CSV)</button></span>
-      </div>
-      <div class="grade" id="lista-membros">
-        ${membros.map((m, i) => `
-          <article class="ficha" data-nome="${esc((m.nome + " " + (m.apelido || "")).toLowerCase())}">
-            <h4>Nº ${String(m.numero || i + 1).padStart(3, "0")} · ${esc(m.apelido || m.nome)}</h4>
-            <dl>
-              <dt>Nome</dt><dd>${esc(m.nome)}</dd>
-              ${m.cidade ? `<dt>Cidade</dt><dd>${esc(m.cidade)}</dd>` : ""}
-              ${m.desde ? `<dt>Desde</dt><dd>${esc(m.desde.split("-").reverse().join("/"))}</dd>` : ""}
-              ${m.rede ? `<dt>Rede</dt><dd>${esc(m.rede)}</dd>` : ""}
-              ${m.livroFavorito ? `<dt>Favorito</dt><dd><i>${esc(m.livroFavorito)}</i></dd>` : ""}
-              <dt>Lidos</dt><dd>${leiturasDe(m.id).length} · presenças: ${presencasDe(m.id).length}</dd>
-              ${curadoria && m.email ? `<dt>E-mail</dt><dd>${esc(m.email)}</dd>` : ""}
-              ${curadoria && m.telefone ? `<dt>WhatsApp</dt><dd>${esc(m.telefone)}</dd>` : ""}
-              ${curadoria && m.nascimento ? `<dt>Nasc.</dt><dd>${formatarData(m.nascimento)}</dd>` : ""}
-            </dl>
-            ${m.generos?.length ? `<div class="selos" style="margin-top:8px">${m.generos.map((g) => `<span class="selo">${esc(g)}</span>`).join("")}</div>` : ""}
-            <div class="ficha__acoes somente-curadoria">
-              <button class="botao botao--pequeno botao--perigo" data-excluir-membro="${m.id}">Remover</button>
-            </div>
-          </article>`).join("") || `<p class="vazio">Nenhuma ficha assinada ainda. Seja a primeira pessoa!</p>`}
       </div>`;
 
     const campoFoto = $("#form-membro [name=foto]");
@@ -1217,10 +1181,7 @@
       if (!Dados.salvar() && novo.foto) { delete novo.foto; Dados.salvar(); }
       telaMembros(); boasVindas(true);
     });
-    $("#busca-membro").addEventListener("input", (e) => {
-      const q = e.target.value.toLowerCase();
-      $$("#lista-membros .ficha").forEach((f) => { f.style.display = f.dataset.nome.includes(q) ? "" : "none"; });
-    });
+
     $$("[data-excluir-membro]").forEach((b) => b.addEventListener("click", () => {
       const m = membro(b.dataset.excluirMembro);
       confirmar(`Remover ${m.nome} do clube? As leituras e presenças dele(a) também serão apagadas.`, () => {
@@ -1255,21 +1216,31 @@
   /* =========================================================
      BENEFÍCIOS
      ========================================================= */
+  // Até o login do membro (janeiro), quem já tem ficha em outro aparelho libera os cupons aqui.
+  const CHAVE_CUPONS = "clube-do-livro:cupons";
+  function cuponsLiberados() { try { return localStorage.getItem(CHAVE_CUPONS) === "1"; } catch (e) { return false; } }
+  function liberarCupons() { try { localStorage.setItem(CHAVE_CUPONS, "1"); } catch (e) {} }
+
   function telaBeneficios() {
     const eu_ = eu();
     const minhasPresencas = eu_ ? presencasDe(eu_.id).length : 0;
-    const parceiros = [...D().parceiros].sort((a, b) => a.categoria.localeCompare(b.categoria) || a.nome.localeCompare(b.nome));
+    // Do painel, vem na ordem escolhida pela administradora.
+    const parceiros = doServidor ? [...D().parceiros] : [...D().parceiros].sort((a, b) => a.categoria.localeCompare(b.categoria) || a.nome.localeCompare(b.nome));
     const categorias = [...new Set(parceiros.map((p) => p.categoria))];
 
+    const liberouCupons = !!eu_ || cuponsLiberados();
     conteudo.innerHTML = `
       ${cabecalho("Clube de Benefícios", "Mimos dos nossos parceiros para quem é do clube")}
-      ${seletorMembro()}
+      ${eu_ ? "" : `<div class="sessao">
+        <span>${liberouCupons ? "Cupons liberados neste aparelho." : "Os cupons aparecem para quem tem ficha no clube."}</span>
+        ${liberouCupons ? "" : `<span class="sessao__acoes"><a class="botao botao--pequeno" href="#membros">Fazer minha ficha</a><a href="#" data-ja-tenho>Já tenho ficha</a></span>`}
+      </div>`}
       ${eu_ ? `
         <div class="carteirinha${eu_.foto ? " carteirinha--foto" : ""}">
           ${eu_.foto ? `<img class="carteirinha__foto" src="${esc(eu_.foto)}" alt="Foto de ${esc(eu_.nome)}"><img class="carteirinha__selo" src="img/logo.png" alt="${esc(D().clube.nome)}">` : `<img src="img/logo.png" alt="${esc(D().clube.nome)}">`}
           <span class="carteirinha__rotulo">Carteirinha de membro · nº ${String(eu_.numero || 0).padStart(3, "0")}</span>
           <span class="carteirinha__nome">${esc(eu_.nome)}</span>
-          <span class="carteirinha__meta">${leiturasDe(eu_.id).length} livros lidos · ${minhasPresencas} encontros${eu_.desde ? ` · desde ${esc(eu_.desde.split("-").reverse().join("/"))}` : ""}</span>
+          <span class="carteirinha__meta">Mostre esta tela nos parceiros${eu_.desde ? ` · no clube desde ${esc(eu_.desde.split("-").reverse().join("/"))}` : ""}</span>
         </div>` : ""}
 
       ${categorias.length > 1 ? `<div class="pilulas" style="margin-bottom:22px">
@@ -1279,25 +1250,24 @@
 
       <div class="grade" id="grade-parceiros">
         ${parceiros.map((p) => {
-          const min = Number(p.presencasMinimas) || 0;
-          const liberado = eu_ && minhasPresencas >= min;
+          const soAssinantes = p.paraQuem === "assinantes";
           const vencido = p.validade && dataLocal(p.validade) < hoje();
-          return `<article class="cartao-beneficio ${liberado && !vencido ? "" : "cartao-beneficio--bloqueado"}" data-categoria="${esc(p.categoria)}">
+          const linkContato = p.link ? (/^https?:/.test(p.link) ? p.link : /^@/.test(p.link) ? `https://www.instagram.com/${encodeURIComponent(p.link.slice(1))}/` : "") : "";
+          return `<article class="cartao-beneficio ${soAssinantes || !liberouCupons ? "cartao-beneficio--bloqueado" : ""}" data-categoria="${esc(p.categoria)}">
+            ${p.logo ? `<img class="cartao-beneficio__logo" src="${esc(p.logo)}" alt="" loading="lazy">` : ""}
             <span class="cartao-beneficio__categoria">${esc(p.categoria)}</span>
             <h4>${esc(p.nome)}</h4>
             <p class="cartao-beneficio__oferta">${esc(p.beneficio)}</p>
-            ${liberado && !vencido && p.codigo ? `<div class="cartao-beneficio__codigo">${esc(p.codigo)}</div>` : ""}
-            ${!eu_ ? `<p class="cartao-beneficio__meta">Escolha seu nome acima para ver o código.</p>` : ""}
-            ${eu_ && !liberado ? `<p class="cartao-beneficio__meta">🔒 Libera com ${min} presença(s) em encontros — faltam ${min - minhasPresencas}.</p>` : ""}
-            ${vencido ? `<p class="cartao-beneficio__meta">Benefício encerrado.</p>` : ""}
+            ${soAssinantes ? `<p class="cartao-beneficio__meta">⭐ Exclusivo para assinantes do <a href="#online">Clube Online</a> · em breve</p>`
+              : liberouCupons ? (p.codigo ? `<div class="cartao-beneficio__codigo">${esc(p.codigo)}</div>` : p.comoUsar ? `<p class="cartao-beneficio__meta"><b>Como usar:</b> ${esc(p.comoUsar.toLowerCase())}</p>` : "")
+              : `<p class="cartao-beneficio__meta">🔒 Faça sua ficha para ver o cupom.</p>`}
             ${p.validade && !vencido ? `<p class="cartao-beneficio__meta">Válido até ${formatarData(p.validade)}</p>` : ""}
+            ${p.endereco || p.cidade ? `<p class="cartao-beneficio__meta">${esc([p.endereco, p.cidade].filter(Boolean).join(" · "))}</p>` : ""}
+            ${p.link ? `<p class="cartao-beneficio__meta">${linkContato ? `<a href="${esc(linkContato)}" target="_blank" rel="noopener">${esc(p.link)}</a>` : esc(p.link)}</p>` : ""}
             ${p.contato ? `<p class="cartao-beneficio__meta">${esc(p.contato)}</p>` : ""}
             ${p.exemplo ? `<span class="selo selo--exemplo">exemplo</span>` : ""}
-            <div class="ficha__acoes somente-curadoria">
-              <button class="botao botao--pequeno botao--perigo" data-excluir-parceiro="${p.id}">Remover</button>
-            </div>
           </article>`;
-        }).join("") || `<p class="vazio">Os primeiros parceiros chegam em breve.</p>`}
+        }).join("") || `<p class="vazio">Os primeiros parceiros estão chegando. Volte em breve!</p>`}
       </div>
 
       <div class="somente-curadoria">
@@ -1317,7 +1287,9 @@
         </form>
       </div>`;
 
-    ligarSeletorMembro();
+    $$("[data-ja-tenho]").forEach((a) => a.addEventListener("click", (ev) => {
+      ev.preventDefault(); liberarCupons(); avisar("Cupons liberados neste aparelho"); telaBeneficios();
+    }));
     $$("[data-cat]").forEach((b) => b.addEventListener("click", () => {
       $$("[data-cat]").forEach((x) => x.classList.toggle("ativa", x === b));
       $$("#grade-parceiros [data-categoria]").forEach((c) => { c.style.display = !b.dataset.cat || c.dataset.categoria === b.dataset.cat ? "" : "none"; });
@@ -1664,10 +1636,10 @@
             <p>Tudo acontece por aqui: a escolha do livro, a leitura do mês, o encontro e os mimos dos parceiros.</p>
           </div>
           <div class="passos">
-            <a class="passo" href="#votacao"><span class="passo__icone">${icone("voto")}</span><h3>Escolhemos juntos</h3><p>Membros indicam livros e votam na próxima leitura.</p></a>
+            <a class="passo" href="#membros"><span class="passo__icone">${icone("grupo")}</span><h3>Faça sua ficha</h3><p>É gratuito: você ganha número de membro e carteirinha digital.</p></a>
             <a class="passo" href="#estante"><span class="passo__icone">${icone("livros")}</span><h3>Lemos no mês</h3><p>Um livro por mês, que entra para a estante do clube.</p></a>
-            <a class="passo" href="#encontros"><span class="passo__icone">${icone("calendario")}</span><h3>Conversamos</h3><p>No encontro, cada um faz check-in e conta o que achou.</p></a>
-            <a class="passo" href="#beneficios"><span class="passo__icone">${icone("presente")}</span><h3>Ganhamos mimos</h3><p>Quem participa libera descontos com os parceiros.</p></a>
+            <a class="passo" href="#encontros"><span class="passo__icone">${icone("calendario")}</span><h3>Conversamos</h3><p>Encontros presenciais e gratuitos para falar sobre o livro.</p></a>
+            <a class="passo" href="#beneficios"><span class="passo__icone">${icone("presente")}</span><h3>Ganhamos mimos</h3><p>Membros têm descontos com os parceiros do clube.</p></a>
           </div>
         </div>
       </section>
@@ -1682,18 +1654,16 @@
             <p class="livro-do-mes__autor">${esc(destaque.livro.autor)}</p>
             <ul class="metadados">
               ${destaque.livro.mes ? `<li><b>Mês</b>${MESES_LONGOS[destaque.livro.mes - 1]} de ${destaque.livro.ano}</li>` : ""}
-              <li><b>Leitores</b>${leitoresDe(destaque.livro.id).length}</li>
-              <li><b>Nota do clube</b>${mediaNotas(destaque.livro.id) ? mediaNotas(destaque.livro.id).toFixed(1) + " de 5" : "sem notas ainda"}</li>
             </ul>
             <div class="heroi__acoes">
               <button class="botao" type="button" data-livro="${destaque.livro.id}">Ver detalhes</button>
-              <a class="botao botao--claro" href="#checkin">Registrar minha leitura</a>
+              ${linkGrupo() ? botaoGrupo("botao botao--claro") : `<a class="botao botao--claro" href="#membros">Quero participar</a>`}
             </div>
           </div>
         </div>
       </section>` : ""}
 
-      ${podioInicio.length ? `
+      ${!EM_BREVE.ranking && podioInicio.length ? `
       <section class="secao secao--papel2">
         <div class="container">
           <div class="secao__topo">
@@ -1714,9 +1684,9 @@
       <section class="secao">
         <div class="container convite-online">
           <div>
-            <span class="sobrancelha">Novidade · Clube Online</span>
+            <span class="sobrancelha">Em breve · Clube Online</span>
             <h2>Mora longe? Leia com a gente <em>pela tela</em></h2>
-            <p>Encontros ao vivo pela internet, sala exclusiva com gravações e materiais de leitura. A partir de ${dinheiro(Math.min(...(D().online.planos || [{ preco: 0 }]).map((p) => (p.periodo === "ano" ? p.preco / 12 : p.preco))))} por mês.</p>
+            <p>Um encontro online por mês, ao vivo, e descontos exclusivos com parceiros. A partir de ${dinheiro(Math.min(...(D().online.planos || [{ preco: 0 }]).map((p) => (p.periodo === "ano" ? p.preco / 12 : p.preco))))} por mês.</p>
             <a class="botao" href="#online">Conhecer o Clube Online</a>
           </div>
           <div class="convite-online__tela" aria-hidden="true">${icone("tela")}<span>ao vivo</span></div>
@@ -1742,9 +1712,10 @@
         <div class="container">
           <div class="secao__topo">
             <div><span class="sobrancelha">Clube de vantagens</span><h2>Ler também dá <em>desconto</em></h2></div>
-            <p>Cada membro tem uma carteirinha digital. Alguns benefícios liberam conforme a presença nos encontros.</p>
+            <p>Cada membro tem uma carteirinha digital para usar nos parceiros. Alguns descontos serão exclusivos do Clube Online.</p>
           </div>
           <div class="grade grade--ajustada">
+            ${parceiros.length ? "" : `<p class="vazio">Os primeiros parceiros estão chegando.</p>`}
             ${parceiros.map((p) => `<article class="cartao-beneficio">
               <span class="cartao-beneficio__categoria">${esc(p.categoria)}</span>
               <h4>${esc(p.nome)}</h4>
@@ -1776,10 +1747,10 @@
         <div class="container">
           <div class="secao__topo"><div><span class="sobrancelha">Dúvidas</span><h2>Perguntas <em>frequentes</em></h2></div></div>
           <div class="perguntas">
-            <details><summary>Como faço para participar?</summary><p>Preencha a ficha na aba Membros. Você recebe um número de sócio e já pode fazer check-in e ver seus benefícios.</p></details>
-            <details><summary>Como funciona o check-in?</summary><p>No dia do encontro, abra a aba Encontros (ou Check-in) e toque em “Fazer check-in”. Na aba Check-in você também marca os livros que leu, dá nota e escreve uma resenha curtinha.</p></details>
-            <details><summary>Como uso os benefícios?</summary><p>Na aba Benefícios aparecem sua carteirinha e os cupons dos parceiros. Alguns exigem um número mínimo de presenças nos encontros para liberar.</p></details>
-            <details><summary>Posso sugerir o próximo livro?</summary><p>Pode! Na aba Próxima leitura você indica um livro e vota nas indicações dos outros membros.</p></details>
+            <details><summary>Como faço para participar?</summary><p>Preencha a ficha na aba “Faça parte”. É gratuito: você recebe um número de membro, a carteirinha digital e um e-mail de boas-vindas. Depois, entre no grupo do WhatsApp, é por lá que combinamos tudo.</p></details>
+            <details><summary>Os encontros são pagos?</summary><p>Os encontros presenciais são gratuitos. Em breve teremos também o Clube Online, por assinatura, com um encontro ao vivo por mês pela internet.</p></details>
+            <details><summary>Como uso os benefícios?</summary><p>Na aba Benefícios aparecem sua carteirinha e os cupons dos parceiros. É só mostrar a carteirinha ou usar o cupom na loja.</p></details>
+            <details><summary>E o check-in, o ranking e a votação?</summary><p>Chegam em janeiro de 2027! Você vai marcar presença nos encontros, registrar suas leituras, subir no ranking e votar na próxima leitura.</p></details>
           </div>
         </div>
       </section>
@@ -1857,31 +1828,53 @@
 
   function abrirMais() {
     const itens = [
-      ["ranking", "trofeu", "Ranking"], ["online", "tela", "Clube Online"],
-      ["encontros", "calendario", "Encontros"], ["membros", "grupo", "Membros"], ["votacao", "voto", "Próxima leitura"],
-      ["citacoes", "aspas", "Citações"], ["painel", "grafico", "Painel"], ["criadora", "pessoa", "A criadora"]
+      ["encontros", "calendario", "Encontros"], ["online", "tela", "Clube Online · em breve"], ["criadora", "pessoa", "A criadora"],
+      ["checkin", "check", "Check-in · janeiro"], ["ranking", "trofeu", "Ranking · janeiro"],
+      ["votacao", "voto", "Próxima leitura · janeiro"], ["citacoes", "aspas", "Citações · janeiro"], ["privacidade", "chave", "Privacidade"]
     ];
     abrirModal(`
       <h3>Mais do clube</h3>
       <ul class="lista-mais">
         ${itens.map(([rota, ic, nome]) => `<li><a href="#${rota}">${icone(ic)} ${nome}</a></li>`).join("")}
         <li><a href="#" id="mais-entrar">${icone("pessoa")} ${eu() ? "Sair (" + esc(primeiroNome(eu())) + ")" : "Entrar"}</a></li>
-        <li><a href="#" id="mais-curadoria">${icone("chave")} ${emCuradoria() ? "Sair da curadoria" : "Modo curadoria"}</a></li>
       </ul>`);
     $("#mais-entrar").addEventListener("click", (e) => {
       e.preventDefault();
       if (eu()) { fecharModal(); definirEu(null); avisar("Até a próxima leitura!"); renderizar(); } else abrirEntrar();
     });
-    $("#mais-curadoria").addEventListener("click", (e) => { e.preventDefault(); fecharModal(); $("#botao-curadoria").click(); });
+  }
+
+  // Parceiros e encontros vêm do painel da administradora (api/conteudo.php).
+  // Na página de teste do Claude (sem servidor) ficam os dados de exemplo.
+  let doServidor = false;
+  async function carregarDoServidor() {
+    if (!API) return;
+    D().parceiros = [];
+    D().encontros = [];
+    try {
+      const r = await (await fetch(API + "conteudo.php")).json();
+      if (!r.ok) throw new Error();
+      D().parceiros = r.parceiros.map((p) => ({
+        id: "s" + p.id, nome: p.nome, categoria: p.categoria || "Outros", beneficio: p.beneficio,
+        codigo: p.codigo || "", comoUsar: p.como_usar || "", paraQuem: p.para_quem, validade: p.validade || "",
+        link: p.link || "", whatsapp: p.whatsapp || "", endereco: p.endereco || "", cidade: p.cidade || "", logo: p.logo || ""
+      }));
+      D().encontros = r.encontros.map((e) => ({
+        id: "s" + e.id, data: e.data, hora: e.hora || "", tipo: e.tipo, titulo: e.livro || e.titulo || "",
+        local: e.local || "", obs: e.observacoes || "", confirmados: []
+      }));
+      doServidor = true;
+    } catch (e) { /* sem conexão: as abas mostram que não há itens */ }
+    renderizar();
   }
 
   function atualizarFaixa() {
     const d = livroDestaque();
-    const proximo = [...D().encontros].filter((e) => dataLocal(e.data) >= hoje()).sort((a, b) => a.data.localeCompare(b.data))[0];
+    const proximo = [...D().encontros].filter((e) => e.tipo !== "online" && dataLocal(e.data) >= hoje()).sort((a, b) => a.data.localeCompare(b.data))[0];
     const faixa = $("#faixa");
     faixa.hidden = false;
     if (proximo) {
-      faixa.innerHTML = `<b>Próximo encontro</b>${formatarData(proximo.data)}${proximo.local ? " · " + esc(proximo.local) : ""} · <a href="#encontros">confirmar presença</a>`;
+      faixa.innerHTML = `<b>Próximo encontro</b>${formatarData(proximo.data)}${proximo.local ? " · " + esc(proximo.local) : ""} · <a href="#encontros">ver detalhes</a>`;
     } else if (d) {
       faixa.innerHTML = `<b>${d.rotulo}</b><i>${esc(d.livro.titulo)}</i>, de ${esc(d.livro.autor)}`;
     } else {
@@ -1892,6 +1885,62 @@
   /* =========================================================
      Roteamento
      ========================================================= */
+  /* =========================================================
+     LANÇAMENTO — o que ainda não é compartilhado entre os membros
+     ========================================================= */
+  // Check-in, ranking, votação, citações e painel guardam dados só no aparelho de cada
+  // pessoa. Até irem para o servidor (com login do membro), mostram "chega em janeiro".
+  const EM_BREVE = {
+    checkin: { icone: "check", titulo: "Check-in e diário de leitura", texto: "No dia do encontro, você marca presença pelo celular. E aqui fica o seu diário: os livros que leu, a nota de cada um e uma resenha curtinha." },
+    ranking: { icone: "trofeu", titulo: "Ranking do clube", texto: "Cada presença e cada livro lido viram pontos. Quem mais participa sobe de nível e desbloqueia conquistas. O ranking de 2027 começa zerado, todo mundo junto." },
+    votacao: { icone: "voto", titulo: "Votação da próxima leitura", texto: "Membros indicam livros e votam no que o clube vai ler nos próximos meses." },
+    citacoes: { icone: "aspas", titulo: "Mural de citações", texto: "Os trechos que marcaram cada leitura, compartilhados por quem leu." },
+    painel: { icone: "grafico", titulo: "O clube em números", texto: "Livros, encontros, presenças e leituras do clube, em gráficos." }
+  };
+  function telaEmBreve(rota) {
+    const t = EM_BREVE[rota];
+    conteudo.innerHTML = `
+      <section class="em-breve">
+        <span class="em-breve__icone">${icone(t.icone)}</span>
+        <span class="sobrancelha">Chega em janeiro de 2027</span>
+        <h2>${tituloDestacado(t.titulo)}</h2>
+        <p>${esc(t.texto)}</p>
+        <p>Para participar, é só ter a sua ficha no clube.</p>
+        <div class="heroi__acoes" style="justify-content:center">
+          <a class="botao" href="#membros">Fazer minha ficha</a>${botaoGrupo("botao botao--secundario")}
+        </div>
+      </section>`;
+  }
+
+  function telaOnlineEmBreve() {
+    const planos = D().online.planos || [];
+    conteudo.innerHTML = `
+      <section class="faixa-online">
+        <div>
+          <span class="sobrancelha">Clube Online · em breve</span>
+          <h2>Leia com a gente de <em>onde estiver</em></h2>
+          <p>Um encontro online por mês, ao vivo, para conversar sobre o livro, e descontos exclusivos com os parceiros do clube. Os encontros presenciais continuam gratuitos.</p>
+          <a class="botao" href="#membros">Quero ser avisada(o)</a>
+        </div>
+        <ul class="lista-beneficios-online">
+          <li>Encontro online todo mês, ao vivo pelo Zoom</li>
+          <li>Link da sala direto no seu e-mail, com lembrete na véspera</li>
+          <li>Descontos exclusivos com parceiros</li>
+        </ul>
+      </section>
+      <h3 class="titulo-bloco">Planos</h3>
+      <div class="planos">
+        ${planos.map((p) => `<article class="plano ${p.destaque ? "plano--destaque" : ""}">
+          ${p.destaque ? `<span class="plano__selo">${esc(p.destaque)}</span>` : ""}
+          <span class="sobrancelha">${esc(p.nome)}</span>
+          <p class="plano__preco"><strong>${dinheiro(p.preco)}</strong><span>/${esc(p.periodo)}</span></p>
+          ${p.periodo === "ano" ? `<p class="plano__equivale">equivale a ${dinheiro(p.preco / 12)} por mês</p>` : ""}
+          <span class="botao botao--secundario" aria-disabled="true">Em breve</span>
+        </article>`).join("")}
+      </div>
+      <p class="legenda-estante" style="margin-top:14px">As assinaturas abrem em breve. Faça sua ficha e marque “Quero receber novidades” para saber primeiro.</p>`;
+  }
+
   const ROTAS = {
     inicio: telaInicio,
     estante: telaEstante,
@@ -1907,6 +1956,8 @@
     ranking: telaRanking,
     online: telaOnline
   };
+  Object.keys(EM_BREVE).forEach((r) => { ROTAS[r] = () => telaEmBreve(r); });
+  ROTAS.online = telaOnlineEmBreve;
 
   function rotaAtual() {
     const r = location.hash.replace(/^#\/?/, "");
@@ -1927,7 +1978,7 @@
     const perfil = $("#botao-perfil");
     const e = eu();
     perfil.classList.toggle("ativo", !!e);
-    perfil.title = e ? `${e.nome} · minha jornada` : "Entrar";
+    perfil.title = e ? `${e.nome} · minha carteirinha` : "Entrar";
     perfil.setAttribute("aria-label", perfil.title);
     ROTAS[r]();
     atualizarFaixa();
@@ -1949,10 +2000,11 @@
     if (rotaAtual() === "estante") { telaEstante(); window.scrollTo(0, 0); } else location.hash = "estante";
   });
   $("#botao-mais").addEventListener("click", abrirMais);
-  $("#botao-perfil").addEventListener("click", () => { if (eu()) location.hash = "checkin"; else abrirEntrar(); });
+  $("#botao-perfil").addEventListener("click", () => { if (eu()) location.hash = "beneficios"; else abrirEntrar(); });
 
   window.addEventListener("hashchange", () => { fecharModal(); renderizar(); window.scrollTo(0, 0); });
-  try { if (sessionStorage.getItem(CHAVE_CURADORIA)) aplicarCuradoria(true); } catch (e) {}
+  $("#botao-curadoria").hidden = true;
   aplicarIdentidade();
   renderizar();
+  carregarDoServidor();
 })();

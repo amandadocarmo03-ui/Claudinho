@@ -2,6 +2,8 @@
 // Copie para config.local.php no servidor (fora do Git) e preencha.
 // Nunca coloque senhas reais neste arquivo de exemplo.
 return [
+    // E-mails que podem entrar no painel da administradora (admin.html), por link no e-mail.
+    'admins' => ['contato@canseivoulerumlivro.com'],
     'db_host' => '127.0.0.1',
     'db_nome' => 'u000000000_clube',
     'db_usuario' => 'u000000000_clube',

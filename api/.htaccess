@@ -3,6 +3,6 @@ Options -Indexes
 <FilesMatch "\.php$">
   Require all denied
 </FilesMatch>
-<FilesMatch "^(cadastro|configurar)\.php$">
+<FilesMatch "^(cadastro|configurar|admin|conteudo|arquivo)\.php$">
   Require all granted
 </FilesMatch>

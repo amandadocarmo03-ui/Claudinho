@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel do clube</title>
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+  <header class="admin-topo">
+    <div class="container admin-topo__linha">
+      <a href="./" class="admin-marca"><img src="img/logo.png" alt="Cansei! Vou ler um livro." width="900" height="565"></a>
+      <span class="admin-titulo">Painel da administradora</span>
+      <span class="admin-quem" id="quem"></span>
+    </div>
+    <nav class="container admin-abas" id="abas" hidden>
+      <button type="button" data-aba="inscritos" class="ativa">Inscritos</button>
+      <button type="button" data-aba="parceiros">Parceiros</button>
+      <button type="button" data-aba="encontros">Encontros</button>
+    </nav>
+  </header>
+
+  <main class="container admin-conteudo" id="conteudo">
+    <p class="vazio">Carregando…</p>
+  </main>
+
+  <dialog id="modal" class="modal"><div class="modal__corpo" id="modal-corpo"></div></dialog>
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+
+  <script src="js/admin.js"></script>
+</body>
+</html>

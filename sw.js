@@ -1,5 +1,5 @@
 /* Service worker: permite instalar o site como aplicativo e abrir sem internet. */
-const CACHE = "clube-do-livro-v9";
+const CACHE = "clube-do-livro-v10";
 const ARQUIVOS = [
   "./", "index.html", "css/style.css",
   "js/dados-iniciais.js", "js/armazenamento.js", "js/pagamento.js", "js/app.js",
@@ -21,6 +21,9 @@ self.addEventListener("activate", (e) => {
 // Rede primeiro (para sempre pegar a versão nova), cache como reserva offline.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  // Servidor do clube (dados, fotos, painel) nunca vai para o cache do aparelho.
+  const url = new URL(e.request.url);
+  if (url.origin === location.origin && (url.pathname.includes("/api/") || url.pathname.endsWith("admin.html"))) return;
   e.respondWith(
     fetch(e.request)
       .then((resp) => {
