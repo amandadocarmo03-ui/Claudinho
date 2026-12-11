@@ -62,7 +62,7 @@
       body: JSON.stringify({ acao, ...dados })
     });
     const r = await resp.json().catch(() => ({ ok: false, erro: "O servidor não respondeu direito." }));
-    if (resp.status === 401 && acao !== "entrar") { telaEntrar(r.erro); throw new Error("sessao"); }
+    if (resp.status === 401 && acao !== "entrar") { telaEntrar(acao === "eu" ? "" : r.erro); throw new Error("sessao"); }
     if (!resp.ok || !r.ok) throw new Error(r.erro || "Algo deu errado.");
     return r;
   }
