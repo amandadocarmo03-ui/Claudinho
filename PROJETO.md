@@ -126,7 +126,7 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 - Site criado na hospedagem (mesma conta `u982995533`), banco próprio **`u982995533_oficial`** (separado do de teste). Config do servidor: `config.oficial.php` no scratchpad do Claude (senha do banco; se perder, redefinir a senha do banco no hPanel e refazer o arquivo a partir de `api/config.exemplo.php`)
 - Publicar: mesmo procedimento do teste, trocando o domínio e usando `config.oficial.php` (script `empacotar-enviar.sh` no scratchpad). O site de teste continua em teste.canseivoulerumlivro.com com o banco `u982995533_clube`
 - Prévia para compartilhar: `img/compartilhar.jpg` (1200×630) + tags og: no `index.html`; `robots.txt` esconde `api/` e `admin.html`
-- Falta (Amanda): rodar https://canseivoulerumlivro.com/api/configurar.php (senha da contato@ + chave do Reach) — sem isso o e-mail de boas-vindas sai pelo mail() e não entra no Reach; entrar no painel https://canseivoulerumlivro.com/admin.html e cadastrar parceiros e o próximo encontro
+- `config-clube.php` (senha da contato@ + chave do Reach) copiado do site de teste para a pasta do site oficial, ao lado do `public_html` (20/12/2026), sem passar pela conversa. Falta (Amanda): entrar no painel https://canseivoulerumlivro.com/admin.html e cadastrar parceiros e o próximo encontro
 
 **Hostinger (09/12/2026)**
 - Domínio **canseivoulerumlivro.com** registrado (até 09/12/2029) + plano **Premium Web Hosting** (até 09/12/2027); renovação automática desligada nos dois
