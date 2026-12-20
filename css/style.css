@@ -1087,3 +1087,37 @@ body.curadoria .somente-curadoria.grade { display: grid !important; }
 .instalar-app ol { text-align: left; padding-left: 22px; margin: 14px 0; }
 .instalar-app li { margin-bottom: 8px; }
 .instalar-app__icone { display: inline-block; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 4px; font-size: .8rem; }
+
+/* ---------- Área do membro: minha estante ---------- */
+.area-membro-entrar p { margin-top: 0; }
+.numeros-estante { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 22px; }
+.numeros-estante div { background: var(--cartao); border: 1px solid var(--linha); border-radius: 14px; padding: 12px 8px; text-align: center; }
+.numeros-estante strong { display: block; font-family: var(--fonte-display); font-size: 1.9rem; line-height: 1; color: var(--marinho); }
+.numeros-estante span { font-family: var(--fonte-rotulo); text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; color: var(--tinta-2); }
+.barra-estante { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.barra-estante .pilula { padding: 6px 14px; font-size: .9rem; }
+.minha-estante { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.livro-meu {
+  width: 100%; height: 100%; display: flex; gap: 14px; text-align: left; cursor: pointer;
+  background: var(--cartao); border: 1px solid var(--linha); border-radius: 14px; padding: 12px; color: var(--tinta); font: inherit;
+  transition: border-color .2s, transform .2s;
+}
+.livro-meu:hover { border-color: var(--tinta-2); transform: translateY(-1px); }
+.livro-meu__lombada { flex: none; width: 12px; border-radius: 3px; background: var(--cor); box-shadow: inset -3px 0 0 rgba(0, 0, 0, .18); }
+.livro-meu__texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.livro-meu__texto b { font-family: var(--fonte-display); font-size: 1.15rem; line-height: 1.2; }
+.livro-meu__texto small { color: var(--tinta-2); }
+.livro-meu__info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.livro-meu__resenha { color: var(--tinta-2); font-size: .92rem; margin-top: 4px; overflow-wrap: anywhere; }
+.selo--lido { background: var(--marinho); color: #fff; }
+.selo--lendo { background: var(--vermelho); color: #fff; }
+.selo--quero { background: transparent; color: var(--tinta-2); border: 1px solid var(--linha); }
+.lista-check__acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.titulo-bloco small { font-family: var(--fonte-texto); font-size: .9rem; font-weight: 400; color: var(--tinta-2); }
+.escolha-status { border: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.escolha-status legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.campo-codigo { font-size: 1.6rem; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; max-width: 240px; }
+@media (max-width: 560px) {
+  .numeros-estante { grid-template-columns: repeat(2, 1fr); }
+  .minha-estante { grid-template-columns: 1fr; }
+}

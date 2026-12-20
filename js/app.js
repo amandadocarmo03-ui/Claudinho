@@ -101,7 +101,7 @@
   }
   const SOBRANCELHAS = {
     privacidade: "Seus dados",
-    estante: "Acervo do clube", encontros: "Agenda", checkin: "Meu diário", membros: "Ficha de membro", ranking: "Quadro de honra",
+    estante: "Acervo do clube", "minha-estante": "Área do membro", encontros: "Agenda", checkin: "Meu diário", membros: "Ficha de membro", ranking: "Quadro de honra",
     beneficios: "Clube de vantagens", votacao: "Votação", citacoes: "Mural", painel: "Em números"
   };
   // Título com a última palavra em destaque (itálico vermelho), como nos títulos editoriais.
@@ -148,7 +148,7 @@
   }
   function ligarSeletorMembro() {
     $$("[data-entrar]").forEach((b) => b.addEventListener("click", () => abrirEntrar()));
-    $$("[data-sair]").forEach((a) => a.addEventListener("click", (ev) => { ev.preventDefault(); definirEu(null); avisar("Até a próxima leitura!"); renderizar(); }));
+    $$("[data-sair]").forEach((a) => a.addEventListener("click", (ev) => { ev.preventDefault(); sairDaConta(); }));
   }
 
   /* ---------- Modo curadoria ---------- */
@@ -320,33 +320,307 @@
   }
 
   /* ---------- Entrar / sair ---------- */
+  /* =========================================================
+     ÁREA DO MEMBRO: login por código no e-mail + minha estante
+     ========================================================= */
+  // No site de verdade a estante fica no servidor (api/membro.php) e vale em qualquer aparelho.
+  // Na página de teste do Claude (sem servidor) ela fica só neste navegador.
+  let sessaoMembro = null;   // dados do membro logado no servidor
+  let minhaEstante = [];     // [{id, livro_id, titulo, autor, status, nota, resenha}]
+  let filtroMinha = "todos";
+  const CHAVE_ESTANTE_LOCAL = "clube-do-livro:minha-estante";
+  const STATUS = { lido: "Li", lendo: "Estou lendo", quero: "Quero ler" };
+
+  const logado = () => (API ? !!sessaoMembro : !!eu());
+
+  async function apiMembro(acao, dados = {}) {
+    let resp;
+    try {
+      resp = await fetch(API + "membro.php", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ acao, ...dados })
+      });
+    } catch (e) { throw Object.assign(new Error("Sem conexão com o servidor do clube."), { status: 0 }); }
+    const r = await resp.json().catch(() => ({}));
+    if (!resp.ok || !r.ok) throw Object.assign(new Error(r.erro || "O servidor do clube não respondeu."), { status: resp.status, r });
+    return r;
+  }
+
+  function aplicarSessao(r) {
+    sessaoMembro = r.membro;
+    minhaEstante = r.leituras || [];
+    const s = r.membro;
+    let m = D().membros.find((x) => normalizar(x.email) === normalizar(s.email));
+    if (!m) { m = { id: Dados.novoId("m"), cadastradoEm: s.criado_em }; D().membros.push(m); }
+    Object.assign(m, { numero: s.numero, nome: s.nome, apelido: s.apelido || "", email: s.email, cidade: s.cidade || "", desde: s.desde || "" });
+    // A foto guardada neste aparelho (feita na ficha) continua valendo; senão, a do servidor.
+    if (!m.foto || !String(m.foto).startsWith("data:")) m.foto = s.foto || "";
+    definirEu(m.id);
+    Dados.salvar();
+  }
+
+  async function carregarMembro() {
+    if (!API) {
+      try { minhaEstante = JSON.parse(localStorage.getItem(CHAVE_ESTANTE_LOCAL) || "[]"); } catch (e) { minhaEstante = []; }
+      renderizar();
+      return;
+    }
+    try { aplicarSessao(await apiMembro("eu")); renderizar(); }
+    catch (e) { if (e.status === 401) { sessaoMembro = null; minhaEstante = []; renderizar(); } }
+  }
+
+  async function sairDaConta() {
+    fecharModal();
+    if (API) { try { await apiMembro("sair"); } catch (e) {} }
+    sessaoMembro = null; minhaEstante = [];
+    definirEu(null);
+    avisar("Até a próxima leitura!");
+    renderizar();
+  }
+
   function abrirEntrar(depois) {
-    const membros = [...D().membros].sort((a, b) => a.nome.localeCompare(b.nome));
+    const emailInicial = eu()?.email || "";
+    if (!API) {
+      // Página de teste: sem servidor, entra pela ficha feita neste navegador.
+      abrirModal(`
+        <span class="sobrancelha">Área do membro</span>
+        <h3>Entrar no clube</h3>
+        <form class="formulario" id="form-entrar">
+          <label>E-mail da sua ficha <input name="email" type="email" autocomplete="email" value="${esc(emailInicial)}" required></label>
+          <button class="botao" type="submit">Entrar</button>
+          <p class="aviso-texto" style="margin:0">Versão de teste: no site de verdade chega um código no seu e-mail.</p>
+        </form>
+        <p style="margin-top:16px">Ainda não tem ficha? <a href="#membros" data-fechar>Faça seu cadastro</a></p>`);
+      $("#form-entrar").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = normalizar(dadosDoFormulario(e.target).email);
+        const m = D().membros.find((x) => normalizar(x.email) === q);
+        if (!m) { avisar("Não encontrei essa ficha neste navegador"); return; }
+        definirEu(m.id); fecharModal(); renderizar();
+        if (depois) depois(); else location.hash = "minha-estante";
+      });
+      return;
+    }
     abrirModal(`
       <span class="sobrancelha">Área do membro</span>
       <h3>Entrar no clube</h3>
-      ${membros.length ? `
+      <p>Digite o e-mail que você usou na ficha. Vamos mandar um código de 6 números para você entrar, sem senha.</p>
       <form class="formulario" id="form-entrar">
-        <label>Seu e-mail ou nome
-          <input name="quem" id="entrar-quem" list="lista-entrar" autocomplete="email" required>
-          <datalist id="lista-entrar">${membros.map((m) => `<option value="${esc(m.email || m.nome)}">${esc(m.nome)}</option>`).join("")}</datalist>
-        </label>
-        <button class="botao" type="submit">Entrar</button>
-        <p class="aviso-texto" style="margin:0">Versão de teste: o acesso é só pelo e-mail ou nome da ficha. A senha chega junto com o ambiente online.</p>
-      </form>` : `<p>Ainda não há membros cadastrados.</p>`}
+        <label>Seu e-mail <input name="email" type="email" autocomplete="email" inputmode="email" value="${esc(emailInicial)}" required></label>
+        <button class="botao" type="submit">Receber o código</button>
+        <p class="aviso-texto" id="entrar-erro" hidden></p>
+      </form>
       <p style="margin-top:16px">Ainda não tem ficha? <a href="#membros" data-fechar>Faça seu cadastro</a></p>`);
-    const f = $("#form-entrar");
-    if (!f) return;
-    f.addEventListener("submit", (e) => {
+    const form = $("#form-entrar");
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const q = normalizar(dadosDoFormulario(f).quem);
-      const achados = D().membros.filter((m) => normalizar(m.email) === q || normalizar(m.nome) === q || normalizar(m.apelido) === q);
-      const parecidos = achados.length ? achados : D().membros.filter((m) => normalizar(m.nome).startsWith(q));
-      if (parecidos.length !== 1) { avisar(parecidos.length ? "Mais de um membro com esse nome — use o e-mail" : "Não encontrei essa ficha"); return; }
-      definirEu(parecidos[0].id);
-      if (depois) { fecharModal(); depois(); } else boasVindas();
-      renderizar();
+      const email = dadosDoFormulario(form).email.trim().toLowerCase();
+      const botao = form.querySelector("[type=submit]");
+      const erro = $("#entrar-erro");
+      botao.disabled = true; botao.textContent = "Enviando…"; erro.hidden = true;
+      try {
+        await apiMembro("pedir_codigo", { email });
+        pedirCodigo(email, depois);
+      } catch (err) {
+        botao.disabled = false; botao.textContent = "Receber o código";
+        erro.innerHTML = err.r?.sem_ficha
+          ? `Não encontramos uma ficha com <b>${esc(email)}</b>. Confira se digitou igual à ficha ou <a href="#membros" data-fechar>faça a sua</a>.`
+          : esc(err.message);
+        erro.hidden = false;
+      }
     });
+  }
+
+  function pedirCodigo(email, depois) {
+    abrirModal(`
+      <span class="sobrancelha">Área do membro</span>
+      <h3>Confira seu e-mail</h3>
+      <p>Enviamos um código de 6 números para <b>${esc(email)}</b>. Se não aparecer em 1 minuto, olhe a caixa de spam ou promoções.</p>
+      <form class="formulario" id="form-codigo">
+        <label>Código <input name="codigo" class="campo-codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>
+        <button class="botao" type="submit">Entrar</button>
+        <p class="aviso-texto" id="codigo-erro" hidden></p>
+      </form>
+      <p style="margin-top:16px"><a href="#" id="trocar-email">Usar outro e-mail ou pedir novo código</a></p>`);
+    const form = $("#form-codigo");
+    form.elements.codigo.focus();
+    $("#trocar-email").addEventListener("click", (e) => { e.preventDefault(); abrirEntrar(depois); });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const botao = form.querySelector("[type=submit]");
+      const erro = $("#codigo-erro");
+      botao.disabled = true; botao.textContent = "Entrando…"; erro.hidden = true;
+      try {
+        const r = await apiMembro("entrar", { email, codigo: form.elements.codigo.value });
+        aplicarSessao(r);
+        fecharModal();
+        avisar(`Que bom te ver, ${primeiroNome(eu())}!`);
+        if (depois) { renderizar(); depois(); }
+        else if (rotaAtual() === "minha-estante") renderizar();
+        else location.hash = "minha-estante";
+      } catch (err) {
+        botao.disabled = false; botao.textContent = "Entrar";
+        erro.textContent = err.message; erro.hidden = false;
+      }
+    });
+  }
+
+  /* ---------- Minha estante ---------- */
+  function guardarEstanteLocal() {
+    try { localStorage.setItem(CHAVE_ESTANTE_LOCAL, JSON.stringify(minhaEstante)); } catch (e) {}
+  }
+  async function salvarLeitura(item) {
+    if (API) {
+      const r = await apiMembro("leitura_salvar", item);
+      item.id = r.id;
+    } else if (!item.id) item.id = Date.now();
+    const i = minhaEstante.findIndex((x) => x.id === item.id || (item.livro_id && x.livro_id === item.livro_id));
+    if (i >= 0) minhaEstante[i] = { ...minhaEstante[i], ...item }; else minhaEstante.unshift(item);
+    if (!API) guardarEstanteLocal();
+  }
+  async function excluirLeitura(item) {
+    if (API) await apiMembro("leitura_excluir", { id: item.id });
+    minhaEstante = minhaEstante.filter((x) => x.id !== item.id);
+    if (!API) guardarEstanteLocal();
+  }
+  const naEstante = (livroId) => minhaEstante.find((x) => x.livro_id === livroId);
+
+  // Abre o formulário do livro: um da estante, um do clube ou um livro qualquer (base vazia).
+  function editarLeitura(base = {}) {
+    if (!logado()) { abrirEntrar(() => editarLeitura(base)); return; }
+    const existente = base.id ? base : (base.livro_id && naEstante(base.livro_id)) || null;
+    const item = existente ? { ...existente } : { status: "lido", nota: 0, resenha: "", ...base };
+    const livre = !item.livro_id;
+    let nota = item.nota || 0;
+    abrirModal(`
+      ${livre && !existente ? `<h3>Adicionar um livro</h3>` : `<h3>${esc(item.titulo)}</h3><p><i>${esc(item.autor || "")}</i></p>`}
+      <form class="formulario" id="form-leitura">
+        ${livre ? `<div class="campos">
+          <label>Título <input name="titulo" value="${esc(item.titulo || "")}" required maxlength="200"></label>
+          <label>Autor(a) <input name="autor" value="${esc(item.autor || "")}" maxlength="160"></label>
+        </div>` : ""}
+        <fieldset class="escolha-status">
+          <legend>Na minha estante como</legend>
+          ${Object.entries(STATUS).map(([v, t]) => `<label class="caixa"><input type="radio" name="status" value="${v}" ${item.status === v ? "checked" : ""}> ${t}</label>`).join("")}
+        </fieldset>
+        <label>Sua nota <small>(opcional)</small>
+          <span class="estrelas" id="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-nota="${n}" aria-label="${n} estrela(s)">★</button>`).join("")}</span>
+        </label>
+        <label>Resenha curtinha <small>(opcional)</small>
+          <textarea name="resenha" maxlength="3000" placeholder="O que ficou com você depois da última página?">${esc(item.resenha || "")}</textarea>
+        </label>
+        <div class="ficha__acoes">
+          <button class="botao botao--verde" type="submit">${existente ? "Salvar" : "Pôr na minha estante"}</button>
+          ${existente ? `<button class="botao botao--perigo" type="button" id="tirar-leitura">Tirar da estante</button>` : ""}
+        </div>
+      </form>`);
+    const pintar = () => $$("#estrelas button").forEach((b) => b.classList.toggle("acesa", Number(b.dataset.nota) <= nota));
+    pintar();
+    // Tocar de novo na mesma estrela apaga a nota.
+    $$("#estrelas button").forEach((b) => b.addEventListener("click", () => { const n = Number(b.dataset.nota); nota = nota === n ? 0 : n; pintar(); }));
+    const form = $("#form-leitura");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = dadosDoFormulario(form);
+      const dados = { ...item, status: form.elements.status.value || "lido", nota, resenha: (f.resenha || "").trim() };
+      if (livre) { dados.titulo = (f.titulo || "").trim(); dados.autor = (f.autor || "").trim(); }
+      const botao = form.querySelector("[type=submit]");
+      botao.disabled = true;
+      try {
+        await salvarLeitura(dados);
+        fecharModal(); renderizar();
+        avisar(existente ? "Estante atualizada ✦" : "Livro na sua estante ✦");
+      } catch (err) { botao.disabled = false; avisar(err.message); if (err.status === 401) { sessaoMembro = null; abrirEntrar(); } }
+    });
+    const tirar = $("#tirar-leitura");
+    if (tirar) tirar.addEventListener("click", () => confirmar(`Tirar “${item.titulo}” da sua estante? A nota e a resenha também saem.`, async () => {
+      try { await excluirLeitura(item); renderizar(); avisar("Livro retirado da estante"); } catch (err) { avisar(err.message); }
+    }));
+  }
+
+  function telaMinhaEstante() {
+    if (!logado()) {
+      conteudo.innerHTML = `
+        ${cabecalho("Minha estante", "Seu cantinho no clube: os livros que você leu, está lendo e quer ler, com a sua nota e a sua resenha.")}
+        <div class="caixa-destaque area-membro-entrar">
+          <p><b>Já tem ficha?</b> Entre com o e-mail da ficha. Chega um código de 6 números e pronto, sem senha.</p>
+          <div class="ficha__acoes">
+            <button class="botao" type="button" data-entrar>Entrar</button>
+            <a class="botao botao--secundario" href="#membros">Fazer minha ficha</a>
+          </div>
+        </div>`;
+      ligarSeletorMembro();
+      return;
+    }
+    const e = eu();
+    const conta = (s) => minhaEstante.filter((x) => x.status === s).length;
+    const notas = minhaEstante.map((x) => x.nota).filter(Boolean);
+    const media = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0;
+    const lista = minhaEstante.filter((x) => filtroMinha === "todos" || x.status === filtroMinha);
+    const ordem = { lendo: 0, lido: 1, quero: 2 };
+    lista.sort((a, b) => ordem[a.status] - ordem[b.status] || (b.atualizado_em || "").localeCompare(a.atualizado_em || ""));
+    const doClube = livrosOrdenados(D().livros).reverse();
+    const lidosClube = doClube.filter((l) => naEstante(l.id)?.status === "lido").length;
+
+    conteudo.innerHTML = `
+      ${cabecalho("Minha estante", "Os livros que você leu, está lendo e quer ler, com a sua nota e a sua resenha. Fica guardado na sua conta: aparece em qualquer celular em que você entrar.")}
+      <div class="sessao sessao--ativa">
+        ${e ? avatar(e) : ""}
+        <span class="sessao__quem"><b>${esc(e?.nome || sessaoMembro?.nome || "")}</b><small>${e?.numero ? `Ficha nº ${String(e.numero).padStart(3, "0")} · ` : ""}${minhaEstante.length} livro(s) na estante</small></span>
+        <span class="sessao__acoes"><a href="#beneficios">Carteirinha</a><a href="#" data-sair>Sair</a></span>
+      </div>
+
+      <div class="numeros-estante">
+        <div><strong>${conta("lido")}</strong><span>lidos</span></div>
+        <div><strong>${conta("lendo")}</strong><span>lendo</span></div>
+        <div><strong>${conta("quero")}</strong><span>quero ler</span></div>
+        <div><strong>${media ? media.toFixed(1) : "–"}</strong><span>nota média</span></div>
+      </div>
+
+      <div class="barra-estante">
+        <div class="filtros pilulas" role="group" aria-label="Filtrar minha estante">
+          ${[["todos", "Todos"], ["lendo", "Lendo"], ["lido", "Lidos"], ["quero", "Quero ler"]].map(([v, t]) => `<button type="button" class="pilula ${filtroMinha === v ? "ativa" : ""}" data-filtro-minha="${v}">${t}</button>`).join("")}
+        </div>
+        <button class="botao botao--pequeno" type="button" id="adicionar-livro">+ Adicionar livro</button>
+      </div>
+
+      ${lista.length ? `<ul class="minha-estante">${lista.map((x) => `
+        <li><button type="button" class="livro-meu" data-editar-leitura="${x.id}">
+          <span class="livro-meu__lombada" style="--cor:${CORES_LOMBADA[hash(x.titulo + (x.autor || "")) % CORES_LOMBADA.length]}"></span>
+          <span class="livro-meu__texto">
+            <b>${esc(x.titulo)}</b>
+            <small>${esc(x.autor || "")}${x.livro_id ? " · livro do clube" : ""}</small>
+            <span class="livro-meu__info"><span class="selo selo--${x.status}">${STATUS[x.status]}</span>${x.nota ? estrelasFixas(x.nota) : ""}</span>
+            ${x.resenha ? `<i class="livro-meu__resenha">“${esc(x.resenha.length > 140 ? x.resenha.slice(0, 140) + "…" : x.resenha)}”</i>` : ""}
+          </span>
+        </button></li>`).join("")}</ul>`
+        : `<p class="vazio">${minhaEstante.length ? "Nenhum livro com esse filtro." : "Sua estante ainda está vazia. Comece pelos livros do clube aqui embaixo ou adicione qualquer livro que você leu."}</p>`}
+
+      <h3 class="titulo-bloco">Livros do clube <small>· você leu ${lidosClube} de ${doClube.length}</small></h3>
+      <ul class="lista-check">
+        ${doClube.map((l) => {
+          const r = naEstante(l.id);
+          return `<li class="${r?.status === "lido" ? "feito" : ""}">
+            <span><b>${esc(l.titulo)}</b> <small>${esc(l.autor)}${r ? " · " + STATUS[r.status] : ""}</small></span>
+            <span class="lista-check__acoes">
+              ${r?.nota ? estrelasFixas(r.nota) : ""}
+              <button class="botao botao--pequeno ${r ? "botao--secundario" : "botao--verde"}" data-livro-clube="${esc(l.id)}">${r ? "Editar" : "Pôr na estante"}</button>
+            </span></li>`;
+        }).join("")}
+      </ul>`;
+
+    ligarSeletorMembro();
+    $$("[data-filtro-minha]").forEach((b) => b.addEventListener("click", () => { filtroMinha = b.dataset.filtroMinha; telaMinhaEstante(); }));
+    $("#adicionar-livro").addEventListener("click", () => editarLeitura({}));
+    $$("[data-editar-leitura]").forEach((b) => b.addEventListener("click", () => {
+      const x = minhaEstante.find((y) => String(y.id) === b.dataset.editarLeitura);
+      if (x) editarLeitura(x);
+    }));
+    $$("[data-livro-clube]").forEach((b) => b.addEventListener("click", () => {
+      const l = livro(b.dataset.livroClube);
+      editarLeitura(naEstante(l.id) || { livro_id: l.id, titulo: l.titulo, autor: l.autor });
+    }));
   }
 
   function boasVindas(novoMembro = false) {
@@ -362,7 +636,8 @@
       ${novoMembro && API && e.email ? `<p>Enviamos um e-mail de boas-vindas para <b>${esc(e.email)}</b>.</p>` : ""}
       ${novoMembro && linkGrupo() ? `<p>Último passo: entre no grupo do clube, é por lá que combinamos tudo.</p><div class="heroi__acoes" style="justify-content:center">${botaoGrupo()}</div>` : ""}
       <div class="heroi__acoes" style="justify-content:center">
-        <a class="botao${novoMembro && linkGrupo() ? " botao--secundario" : ""}" href="#beneficios" data-fechar>Ver minha carteirinha</a>
+        <a class="botao${novoMembro && linkGrupo() ? " botao--secundario" : ""}" href="#minha-estante" data-fechar>Montar minha estante</a>
+        <a class="botao botao--secundario" href="#beneficios" data-fechar>Ver minha carteirinha</a>
       </div>
     </div>`);
   }
@@ -840,6 +1115,10 @@
           ${EM_BREVE.checkin ? "" : eu_ ? (jaLi
             ? `<p>✦ Você já leu este livro.</p>`
             : `<a class="botao botao--verde" href="#checkin" data-fechar>Registrar minha leitura</a>`) : ""}
+          ${(() => {
+            const r = naEstante(l.id);
+            return `<p><button class="botao botao--pequeno ${r ? "botao--secundario" : "botao--verde"}" type="button" id="livro-minha-estante">${r ? `Na minha estante: ${STATUS[r.status]}${r.nota ? " " + "★".repeat(r.nota) : ""} · editar` : "Pôr na minha estante"}</button></p>`;
+          })()}
         </div>
       </div>
       ${!EM_BREVE.checkin && leitores.length ? `<h3 class="titulo-bloco">Quem leu</h3><p>${leitores.map((x) => esc(membro(x.membroId)?.nome || "—")).join(", ")}</p>` : ""}
@@ -863,6 +1142,7 @@
         </form>
       </div>`);
 
+    $("#livro-minha-estante").addEventListener("click", () => editarLeitura(naEstante(l.id) || { livro_id: l.id, titulo: l.titulo, autor: l.autor }));
     $("#form-editar-livro").addEventListener("submit", (e) => {
       e.preventDefault();
       const f = dadosDoFormulario(e.target);
@@ -1180,6 +1460,7 @@
       definirEu(novo.id);
       if (!Dados.salvar() && novo.foto) { delete novo.foto; Dados.salvar(); }
       telaMembros(); boasVindas(true);
+      carregarMembro(); // o servidor já abriu a sessão: a estante fica pronta para usar
     });
 
     $$("[data-excluir-membro]").forEach((b) => b.addEventListener("click", () => {
@@ -1216,7 +1497,8 @@
   /* =========================================================
      BENEFÍCIOS
      ========================================================= */
-  // Até o login do membro (janeiro), quem já tem ficha em outro aparelho libera os cupons aqui.
+  // Na página de teste (sem servidor), "Já tenho ficha" libera os cupons neste navegador.
+  // No site de verdade, o mesmo link abre o login por código.
   const CHAVE_CUPONS = "clube-do-livro:cupons";
   function cuponsLiberados() { try { return localStorage.getItem(CHAVE_CUPONS) === "1"; } catch (e) { return false; } }
   function liberarCupons() { try { localStorage.setItem(CHAVE_CUPONS, "1"); } catch (e) {} }
@@ -1288,7 +1570,9 @@
       </div>`;
 
     $$("[data-ja-tenho]").forEach((a) => a.addEventListener("click", (ev) => {
-      ev.preventDefault(); liberarCupons(); avisar("Cupons liberados neste aparelho"); telaBeneficios();
+      ev.preventDefault();
+      if (API) { abrirEntrar(() => { location.hash = "beneficios"; telaBeneficios(); }); return; }
+      liberarCupons(); avisar("Cupons liberados neste aparelho"); telaBeneficios();
     }));
     $$("[data-cat]").forEach((b) => b.addEventListener("click", () => {
       $$("[data-cat]").forEach((x) => x.classList.toggle("ativa", x === b));
@@ -1828,7 +2112,7 @@
 
   function abrirMais() {
     const itens = [
-      ["encontros", "calendario", "Encontros"], ["online", "tela", "Clube Online · em breve"], ["criadora", "pessoa", "A criadora"],
+      ["minha-estante", "check", "Minha estante"], ["encontros", "calendario", "Encontros"], ["online", "tela", "Clube Online · em breve"], ["criadora", "pessoa", "A criadora"],
       ["checkin", "check", "Check-in · janeiro"], ["ranking", "trofeu", "Ranking · janeiro"],
       ["votacao", "voto", "Próxima leitura · janeiro"], ["citacoes", "aspas", "Citações · janeiro"], ["privacidade", "chave", "Privacidade"]
     ];
@@ -1837,13 +2121,13 @@
       <ul class="lista-mais">
         ${itens.map(([rota, ic, nome]) => `<li><a href="#${rota}">${icone(ic)} ${nome}</a></li>`).join("")}
         ${jaInstalado() ? "" : `<li><a href="#" id="mais-instalar">${icone("casa")} Instalar o app</a></li>`}
-        <li><a href="#" id="mais-entrar">${icone("pessoa")} ${eu() ? "Sair (" + esc(primeiroNome(eu())) + ")" : "Entrar"}</a></li>
+        <li><a href="#" id="mais-entrar">${icone("pessoa")} ${logado() && eu() ? "Sair (" + esc(primeiroNome(eu())) + ")" : "Entrar"}</a></li>
       </ul>`);
     const maisInstalar = $("#mais-instalar");
     if (maisInstalar) maisInstalar.addEventListener("click", (e) => { e.preventDefault(); fecharModal(); instalarApp(); });
     $("#mais-entrar").addEventListener("click", (e) => {
       e.preventDefault();
-      if (eu()) { fecharModal(); definirEu(null); avisar("Até a próxima leitura!"); renderizar(); } else abrirEntrar();
+      if (logado()) sairDaConta(); else abrirEntrar();
     });
   }
 
@@ -1957,7 +2241,8 @@
     criadora: telaCriadora,
     privacidade: telaPrivacidade,
     ranking: telaRanking,
-    online: telaOnline
+    online: telaOnline,
+    "minha-estante": telaMinhaEstante
   };
   Object.keys(EM_BREVE).forEach((r) => { ROTAS[r] = () => telaEmBreve(r); });
   ROTAS.online = telaOnlineEmBreve;
@@ -1980,8 +2265,16 @@
     conteudo.classList.toggle("pagina", r !== "inicio");
     const perfil = $("#botao-perfil");
     const e = eu();
-    perfil.classList.toggle("ativo", !!e);
-    perfil.title = e ? `${e.nome} · minha carteirinha` : "Entrar";
+    perfil.classList.toggle("ativo", logado() && !!e);
+    perfil.title = logado() && e ? `${e.nome} · minha estante` : "Entrar";
+    const fazParte = $(".barra-app [data-rota=membros], .barra-app [data-rota='minha-estante']");
+    if (fazParte) {
+      const dentro = logado();
+      fazParte.dataset.rota = dentro ? "minha-estante" : "membros";
+      fazParte.href = dentro ? "#minha-estante" : "#membros";
+      fazParte.lastChild.textContent = dentro ? "Minha estante" : "Faça parte";
+      fazParte.classList.toggle("ativa", fazParte.dataset.rota === r);
+    }
     perfil.setAttribute("aria-label", perfil.title);
     ROTAS[r]();
     atualizarFaixa();
@@ -2063,11 +2356,12 @@
     if (rotaAtual() === "estante") { telaEstante(); window.scrollTo(0, 0); } else location.hash = "estante";
   });
   $("#botao-mais").addEventListener("click", abrirMais);
-  $("#botao-perfil").addEventListener("click", () => { if (eu()) location.hash = "beneficios"; else abrirEntrar(); });
+  $("#botao-perfil").addEventListener("click", () => { if (logado()) location.hash = "minha-estante"; else abrirEntrar(); });
 
   window.addEventListener("hashchange", () => { fecharModal(); renderizar(); window.scrollTo(0, 0); });
   $("#botao-curadoria").hidden = true;
   aplicarIdentidade();
   renderizar();
   carregarDoServidor();
+  carregarMembro();
 })();

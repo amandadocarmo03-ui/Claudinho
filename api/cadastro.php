@@ -179,6 +179,15 @@ $q->execute([
 ]);
 $numero = (int) $pdo->lastInsertId();
 
+// Quem acabou de fazer a ficha já fica logado na área do membro neste aparelho.
+try {
+    require __DIR__ . '/sessao-membro.php';
+    tabelasMembro($pdo);
+    criarSessaoMembro($pdo, $numero);
+} catch (Throwable $e) {
+    error_log('cadastro: sessão do membro: ' . $e->getMessage());
+}
+
 $noReach = false;
 if ($novidades) {
     require __DIR__ . '/reach.php';
