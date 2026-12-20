@@ -128,6 +128,11 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 - Prévia para compartilhar: `img/compartilhar.jpg` (1200×630) + tags og: no `index.html`; `robots.txt` esconde `api/` e `admin.html`
 - `config-clube.php` (senha da contato@ + chave do Reach) copiado do site de teste para a pasta do site oficial, ao lado do `public_html` (20/12/2026), sem passar pela conversa. Falta (Amanda): entrar no painel https://canseivoulerumlivro.com/admin.html e cadastrar parceiros e o próximo encontro
 
+**App no celular (20/12/2026)** — o site é instalável (PWA: `manifest.webmanifest` + `sw.js`)
+- Convite "Tenha o clube no celular" no rodapé da tela (só no celular; some por 14 dias ao fechar) + "Instalar o app" no menu Mais e no rodapé. Android/Chrome: instala com um toque (`beforeinstallprompt`). iPhone: mostra o passo a passo do Safari (Compartilhar → Adicionar à Tela de Início). Já instalado: não aparece
+- Próximos níveis: B) notificações no celular (lembrete de encontro) em janeiro, junto com o login; C) lojas (Play Store ~US$ 25 uma vez; App Store ~US$ 99/ano, pode recusar app que é só site, e assinatura vendida dentro do app do iPhone pode exigir o pagamento da Apple → manter a venda no site)
+- Pagamento do Clube Online: comparar **Asaas** (recomendado: emite NFS-e sozinho, cobra Pix/boleto/cartão recorrente) e **Mercado Pago**; a Amanda decide e abre a conta PJ
+
 **Hostinger (09/12/2026)**
 - Domínio **canseivoulerumlivro.com** registrado (até 09/12/2029) + plano **Premium Web Hosting** (até 09/12/2027); renovação automática desligada nos dois
 - GitHub já conectado no hPanel; o site ainda **não foi criado** na hospedagem — a Amanda quer terminar os refinamentos antes
