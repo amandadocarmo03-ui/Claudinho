@@ -1,15 +1,32 @@
 {
   "name": "Cansei! Vou ler um livro.",
   "short_name": "Cansei!",
-  "description": "Estante, membros, encontros, check-ins e benefícios do clube do livro.",
+  "description": "Clube do livro Cansei! Vou ler um livro.: estante, encontros, ficha de membro e benefícios.",
   "lang": "pt-BR",
-  "start_url": "./#estante",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#2b1a12",
+  "background_color": "#fbf6ee",
   "theme_color": "#172241",
   "icons": [
-    { "src": "img/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
+    {
+      "src": "img/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./"
 }

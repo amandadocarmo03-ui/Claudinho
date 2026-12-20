@@ -20,6 +20,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cansei!">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500;1,6..72,600&display=swap" rel="stylesheet">
@@ -96,6 +100,7 @@
             <li><a href="#membros">Faça parte</a></li>
             <li><a href="#criadora">A criadora</a></li>
             <li><a href="#privacidade">Privacidade</a></li>
+            <li><a href="#" id="rodape-instalar" hidden>Instalar o app</a></li>
           </ul>
         </div>
         <div>
@@ -124,6 +129,13 @@
   <dialog id="modal" class="modal">
     <div class="modal__corpo" id="modal-corpo"></div>
   </dialog>
+
+  <div id="convite-app" class="convite-app" hidden>
+    <img src="img/icone-192.png" alt="" width="44" height="44">
+    <span><b>Tenha o clube no celular</b><small>Instale o app: é grátis e não ocupa quase nada</small></span>
+    <button class="botao botao--pequeno" type="button" id="convite-app-instalar">Instalar</button>
+    <button class="convite-app__fechar" type="button" id="convite-app-fechar" aria-label="Agora não">×</button>
+  </div>
 
   <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
 

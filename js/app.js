@@ -1836,8 +1836,11 @@
       <h3>Mais do clube</h3>
       <ul class="lista-mais">
         ${itens.map(([rota, ic, nome]) => `<li><a href="#${rota}">${icone(ic)} ${nome}</a></li>`).join("")}
+        ${jaInstalado() ? "" : `<li><a href="#" id="mais-instalar">${icone("casa")} Instalar o app</a></li>`}
         <li><a href="#" id="mais-entrar">${icone("pessoa")} ${eu() ? "Sair (" + esc(primeiroNome(eu())) + ")" : "Entrar"}</a></li>
       </ul>`);
+    const maisInstalar = $("#mais-instalar");
+    if (maisInstalar) maisInstalar.addEventListener("click", (e) => { e.preventDefault(); fecharModal(); instalarApp(); });
     $("#mais-entrar").addEventListener("click", (e) => {
       e.preventDefault();
       if (eu()) { fecharModal(); definirEu(null); avisar("Até a próxima leitura!"); renderizar(); } else abrirEntrar();
@@ -1992,6 +1995,66 @@
     if (zap && linkGrupo()) { zap.href = linkGrupo(); zap.hidden = false; }
     document.title = D().clube.nome;
   }
+
+  /* ---------- Instalar como aplicativo ---------- */
+  // Android/Chrome: o navegador oferece a instalação (beforeinstallprompt) e o botão a dispara.
+  // iPhone: não existe instalação automática; o botão mostra o passo a passo do Safari.
+  let pedidoInstalacao = null;
+  const CHAVE_CONVITE_APP = "clube-do-livro:convite-app";
+  const jaInstalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ehIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const ehCelular = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent) || ehIOS();
+  function conviteDispensado() {
+    try { return Date.now() - Number(localStorage.getItem(CHAVE_CONVITE_APP) || 0) < 14 * 864e5; } catch (e) { return false; }
+  }
+  function atualizarConviteApp() {
+    const pode = !jaInstalado() && (pedidoInstalacao || ehCelular());
+    $("#rodape-instalar").hidden = !pode;
+    $("#convite-app").hidden = !pode || conviteDispensado() || !ehCelular();
+  }
+  function instrucoesInstalar() {
+    const ios = ehIOS();
+    abrirModal(`
+      <div class="instalar-app">
+        <img src="img/icone-192.png" alt="" width="72" height="72">
+        <h3>Instale o app do clube</h3>
+        ${ios ? `
+          <ol>
+            <li>Abra este site no <b>Safari</b>.</li>
+            <li>Toque no botão <b>Compartilhar</b> <span class="instalar-app__icone" aria-hidden="true">⬆︎</span> (o quadrado com a seta, na barra de baixo).</li>
+            <li>Role e toque em <b>Adicionar à Tela de Início</b>.</li>
+            <li>Toque em <b>Adicionar</b>. Pronto: o ícone do clube aparece junto com os seus apps.</li>
+          </ol>` : `
+          <ol>
+            <li>Toque no menu do navegador <b>⋮</b> (os três pontinhos, no canto de cima).</li>
+            <li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li>
+            <li>Confirme. O ícone do clube aparece junto com os seus apps.</li>
+          </ol>`}
+        <p class="legenda-estante">O app abre em tela cheia, sem a barra do navegador, e a estante funciona até sem internet.</p>
+        <button class="botao" type="button" data-fechar>Entendi</button>
+      </div>`);
+  }
+  async function instalarApp() {
+    $("#convite-app").hidden = true;
+    if (pedidoInstalacao) {
+      pedidoInstalacao.prompt();
+      const escolha = await pedidoInstalacao.userChoice.catch(() => ({}));
+      pedidoInstalacao = null;
+      if (escolha.outcome !== "accepted") try { localStorage.setItem(CHAVE_CONVITE_APP, String(Date.now())); } catch (e) {}
+      atualizarConviteApp();
+      return;
+    }
+    instrucoesInstalar();
+  }
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pedidoInstalacao = e; atualizarConviteApp(); });
+  window.addEventListener("appinstalled", () => { pedidoInstalacao = null; atualizarConviteApp(); avisar("App instalado! O ícone do clube está na sua tela inicial."); });
+  $("#convite-app-instalar").addEventListener("click", instalarApp);
+  $("#convite-app-fechar").addEventListener("click", () => {
+    try { localStorage.setItem(CHAVE_CONVITE_APP, String(Date.now())); } catch (e) {}
+    $("#convite-app").hidden = true;
+  });
+  $("#rodape-instalar").addEventListener("click", (e) => { e.preventDefault(); instalarApp(); });
+  setTimeout(atualizarConviteApp, 2500);
 
   $("#busca-topo").addEventListener("submit", (e) => {
     e.preventDefault();
