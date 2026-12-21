@@ -6,6 +6,7 @@
 declare(strict_types=1);
 require __DIR__ . '/base.php';
 require __DIR__ . '/sessao-membro.php';
+require __DIR__ . '/assinatura.php';
 
 header('X-Robots-Tag: noindex');
 
@@ -25,6 +26,7 @@ $acao = (string) ($d['acao'] ?? '');
 $pdo = banco();
 try {
     tabelasMembro($pdo);
+    tabelasAssinatura($pdo);
 } catch (Throwable $e) {
     error_log('membro: ' . $e->getMessage());
     responder(503, ['ok' => false, 'erro' => 'O banco de dados do clube não respondeu.']);
@@ -141,7 +143,7 @@ function dadosDoMembro(PDO $pdo, int $numero): array
         $l['nota'] = $l['nota'] === null ? 0 : (int) $l['nota'];
         return $l;
     }, $q->fetchAll(PDO::FETCH_ASSOC));
-    return ['membro' => $m, 'leituras' => $leituras];
+    return ['membro' => $m, 'leituras' => $leituras, 'online' => estadoOnline($pdo, configuracao(), $numero)];
 }
 
 if ($acao === 'eu') {
@@ -184,6 +186,64 @@ if ($acao === 'leitura_salvar') {
 if ($acao === 'leitura_excluir') {
     $pdo->prepare('DELETE FROM leituras WHERE id = ? AND numero = ?')->execute([(int) ($d['id'] ?? 0), $numero]);
     responder(200, ['ok' => true]);
+}
+
+/* ---------- Clube Online (assinatura pelo Mercado Pago) ---------- */
+if ($acao === 'assinar') {
+    if (!onlineDisponivel($cfg)) {
+        responder(503, ['ok' => false, 'erro' => 'As assinaturas ainda não abriram.']);
+    }
+    $plano = (string) ($d['plano'] ?? '');
+    if (!isset(PLANOS_ONLINE[$plano])) {
+        responder(422, ['ok' => false, 'erro' => 'Escolha um plano.']);
+    }
+    $emailPag = mb_strtolower(texto($d, 'email', 160));
+    if (!filter_var($emailPag, FILTER_VALIDATE_EMAIL)) {
+        responder(422, ['ok' => false, 'erro' => 'O e-mail parece incompleto.']);
+    }
+    $q = $pdo->prepare("SELECT COUNT(*) FROM assinaturas WHERE numero = ? AND status = 'authorized'");
+    $q->execute([$numero]);
+    if ((int) $q->fetchColumn() > 0) {
+        responder(409, ['ok' => false, 'erro' => 'Você já tem uma assinatura ativa.']);
+    }
+    $q = $pdo->prepare('SELECT COUNT(*) FROM assinaturas WHERE numero = ? AND criado_em > ?');
+    $q->execute([$numero, date('Y-m-d H:i:s', strtotime('-1 day'))]);
+    if ((int) $q->fetchColumn() >= 6) {
+        responder(429, ['ok' => false, 'erro' => 'Muitas tentativas hoje. Fale com a gente pelo e-mail contato@canseivoulerumlivro.com.']);
+    }
+    $r = criarAssinatura($pdo, $cfg, $numero, $plano, $emailPag);
+    if (isset($r['erro'])) {
+        responder(502, ['ok' => false, 'erro' => $r['erro']]);
+    }
+    responder(200, ['ok' => true, 'link' => $r['link']]);
+}
+
+if ($acao === 'assinatura_conferir') {
+    if (onlineDisponivel($cfg)) {
+        $q = $pdo->prepare("SELECT mp_id FROM assinaturas WHERE numero = ? AND mp_id IS NOT NULL AND status <> 'cancelled' ORDER BY id DESC LIMIT 5");
+        $q->execute([$numero]);
+        foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $mpId) {
+            atualizarAssinatura($pdo, $cfg, (string) $mpId);
+        }
+    }
+    responder(200, ['ok' => true, 'online' => estadoOnline($pdo, $cfg, $numero)]);
+}
+
+if ($acao === 'assinatura_cancelar') {
+    if (!onlineDisponivel($cfg)) {
+        responder(503, ['ok' => false, 'erro' => 'As assinaturas estão fora do ar agora.']);
+    }
+    $q = $pdo->prepare("SELECT mp_id FROM assinaturas WHERE numero = ? AND mp_id IS NOT NULL AND status IN ('authorized', 'paused', 'pending')");
+    $q->execute([$numero]);
+    $ids = $q->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($ids as $mpId) {
+        [$status] = mp($cfg, 'PUT', '/preapproval/' . rawurlencode((string) $mpId), ['status' => 'cancelled']);
+        if ($status < 200 || $status >= 300) {
+            responder(502, ['ok' => false, 'erro' => 'O Mercado Pago não respondeu agora. Tente de novo em alguns minutos.']);
+        }
+        atualizarAssinatura($pdo, $cfg, (string) $mpId);
+    }
+    responder(200, ['ok' => true, 'online' => estadoOnline($pdo, $cfg, $numero)]);
 }
 
 responder(400, ['ok' => false, 'erro' => 'Ação desconhecida.']);

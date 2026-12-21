@@ -33,4 +33,4 @@ unset($e);
 
 header('Cache-Control: public, max-age=60');
 header('Content-Type: application/json; charset=utf-8');
-echo json_encode(['ok' => true, 'parceiros' => $parceiros, 'encontros' => $encontros], JSON_UNESCAPED_UNICODE);
+echo json_encode(['ok' => true, 'online_aberto' => !empty(configuracao()['mp_token']), 'parceiros' => $parceiros, 'encontros' => $encontros], JSON_UNESCAPED_UNICODE);

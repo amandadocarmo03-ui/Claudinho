@@ -332,6 +332,9 @@
   const STATUS = { lido: "Li", lendo: "Estou lendo", quero: "Quero ler" };
 
   const logado = () => (API ? !!sessaoMembro : !!eu());
+  let onlineAberto = false;  // o servidor já tem o Mercado Pago conectado
+  let estadoOnline = null;   // {ativo, assinatura, encontro, cupons} do membro logado
+  const assinanteOnline = () => !!(logado() && estadoOnline?.ativo);
 
   async function apiMembro(acao, dados = {}) {
     let resp;
@@ -350,6 +353,7 @@
   function aplicarSessao(r) {
     sessaoMembro = r.membro;
     minhaEstante = r.leituras || [];
+    estadoOnline = r.online || null;
     const s = r.membro;
     let m = D().membros.find((x) => normalizar(x.email) === normalizar(s.email));
     if (!m) { m = { id: Dados.novoId("m"), cadastradoEm: s.criado_em }; D().membros.push(m); }
@@ -373,7 +377,7 @@
   async function sairDaConta() {
     fecharModal();
     if (API) { try { await apiMembro("sair"); } catch (e) {} }
-    sessaoMembro = null; minhaEstante = [];
+    sessaoMembro = null; minhaEstante = []; estadoOnline = null;
     definirEu(null);
     avisar("Até a próxima leitura!");
     renderizar();
@@ -1194,7 +1198,7 @@
       return `<article class="encontro ${passado ? "encontro--passado" : ""}">
         <div class="encontro__data"><strong>${d.getDate()}</strong><span>${MESES[d.getMonth()]} ${d.getFullYear()}</span></div>
         <div>
-          <h4>${l ? esc(l.titulo) : esc(e.titulo || "Encontro do clube")} ${online ? `<span class="chip-online">Clube Online · em breve</span>` : ""}</h4>
+          <h4>${l ? esc(l.titulo) : esc(e.titulo || "Encontro do clube")} ${online ? `<span class="chip-online">Clube Online${onlineAberto ? "" : " · em breve"}</span>` : ""}</h4>
           <p>${e.hora ? esc(e.hora) + " · " : ""}${esc(e.local || (online ? "Sala online" : "Local a definir"))}</p>
           ${e.obs ? `<p><i>${esc(e.obs)}</i></p>` : ""}
         </div>
@@ -1503,6 +1507,15 @@
   function cuponsLiberados() { try { return localStorage.getItem(CHAVE_CUPONS) === "1"; } catch (e) { return false; } }
   function liberarCupons() { try { localStorage.setItem(CHAVE_CUPONS, "1"); } catch (e) {} }
 
+  function cupomExclusivo(p) {
+    if (!assinanteOnline()) {
+      return `<p class="cartao-beneficio__meta">⭐ Exclusivo para assinantes do <a href="#online">Clube Online</a>${onlineAberto ? "" : " · em breve"}</p>`;
+    }
+    const c = (estadoOnline.cupons || []).find((x) => "s" + x.id === p.id);
+    return `<p class="cartao-beneficio__meta">⭐ Exclusivo para assinantes</p>`
+      + (c?.codigo ? `<div class="cartao-beneficio__codigo">${esc(c.codigo)}</div>` : c?.como_usar ? `<p class="cartao-beneficio__meta"><b>Como usar:</b> ${esc(c.como_usar.toLowerCase())}</p>` : "");
+  }
+
   function telaBeneficios() {
     const eu_ = eu();
     const minhasPresencas = eu_ ? presencasDe(eu_.id).length : 0;
@@ -1535,12 +1548,13 @@
           const soAssinantes = p.paraQuem === "assinantes";
           const vencido = p.validade && dataLocal(p.validade) < hoje();
           const linkContato = p.link ? (/^https?:/.test(p.link) ? p.link : /^@/.test(p.link) ? `https://www.instagram.com/${encodeURIComponent(p.link.slice(1))}/` : "") : "";
-          return `<article class="cartao-beneficio ${soAssinantes || !liberouCupons ? "cartao-beneficio--bloqueado" : ""}" data-categoria="${esc(p.categoria)}">
+          const bloqueado = soAssinantes ? !assinanteOnline() : !liberouCupons;
+          return `<article class="cartao-beneficio ${bloqueado ? "cartao-beneficio--bloqueado" : ""}" data-categoria="${esc(p.categoria)}">
             ${p.logo ? `<img class="cartao-beneficio__logo" src="${esc(p.logo)}" alt="" loading="lazy">` : ""}
             <span class="cartao-beneficio__categoria">${esc(p.categoria)}</span>
             <h4>${esc(p.nome)}</h4>
             <p class="cartao-beneficio__oferta">${esc(p.beneficio)}</p>
-            ${soAssinantes ? `<p class="cartao-beneficio__meta">⭐ Exclusivo para assinantes do <a href="#online">Clube Online</a> · em breve</p>`
+            ${soAssinantes ? cupomExclusivo(p)
               : liberouCupons ? (p.codigo ? `<div class="cartao-beneficio__codigo">${esc(p.codigo)}</div>` : p.comoUsar ? `<p class="cartao-beneficio__meta"><b>Como usar:</b> ${esc(p.comoUsar.toLowerCase())}</p>` : "")
               : `<p class="cartao-beneficio__meta">🔒 Faça sua ficha para ver o cupom.</p>`}
             ${p.validade && !vencido ? `<p class="cartao-beneficio__meta">Válido até ${formatarData(p.validade)}</p>` : ""}
@@ -1968,7 +1982,7 @@
       <section class="secao">
         <div class="container convite-online">
           <div>
-            <span class="sobrancelha">Em breve · Clube Online</span>
+            <span class="sobrancelha">${onlineAberto ? "Assinaturas abertas" : "Em breve"} · Clube Online</span>
             <h2>Mora longe? Leia com a gente <em>pela tela</em></h2>
             <p>Um encontro online por mês, ao vivo, e descontos exclusivos com parceiros. A partir de ${dinheiro(Math.min(...(D().online.planos || [{ preco: 0 }]).map((p) => (p.periodo === "ano" ? p.preco / 12 : p.preco))))} por mês.</p>
             <a class="botao" href="#online">Conhecer o Clube Online</a>
@@ -2032,7 +2046,7 @@
           <div class="secao__topo"><div><span class="sobrancelha">Dúvidas</span><h2>Perguntas <em>frequentes</em></h2></div></div>
           <div class="perguntas">
             <details><summary>Como faço para participar?</summary><p>Preencha a ficha na aba “Faça parte”. É gratuito: você recebe um número de membro, a carteirinha digital e um e-mail de boas-vindas. Depois, entre no grupo do WhatsApp, é por lá que combinamos tudo.</p></details>
-            <details><summary>Os encontros são pagos?</summary><p>Os encontros presenciais são gratuitos. Em breve teremos também o Clube Online, por assinatura, com um encontro ao vivo por mês pela internet.</p></details>
+            <details><summary>Os encontros são pagos?</summary><p>Os encontros presenciais são gratuitos. Para quem quer mais, tem o Clube Online, por assinatura, com um encontro ao vivo por mês pela internet e descontos exclusivos.</p></details>
             <details><summary>Como uso os benefícios?</summary><p>Na aba Benefícios aparecem sua carteirinha e os cupons dos parceiros. É só mostrar a carteirinha ou usar o cupom na loja.</p></details>
             <details><summary>E o check-in, o ranking e a votação?</summary><p>Chegam em janeiro de 2027! Você vai marcar presença nos encontros, registrar suas leituras, subir no ranking e votar na próxima leitura.</p></details>
           </div>
@@ -2062,7 +2076,7 @@
 
         <h3>Quais dados coletamos</h3>
         <p>Na ficha de inscrição: nome, como prefere ser chamado(a), e-mail, WhatsApp, data de nascimento, cidade, perfil em rede social, desde quando participa, gêneros e livro favoritos e, se você quiser, uma foto. Só nome, e-mail e a sua concordância são obrigatórios.</p>
-        <p>Durante a participação: presenças nos encontros, livros lidos, notas, resenhas, citações, indicações e votos, e a assinatura do Clube Online, se houver. Dados de cartão nunca passam pelo site: ficam só com o provedor de pagamento.</p>
+        <p>Durante a participação: presenças nos encontros, livros lidos, notas, resenhas, citações, indicações e votos, e a assinatura do Clube Online, se houver. Dados de cartão nunca passam pelo site: ficam só com o Mercado Pago, que processa os pagamentos.</p>
 
         <h3>Para que usamos</h3>
         <ul>
@@ -2075,7 +2089,7 @@
 
         <h3>Quem vê os seus dados</h3>
         <p>Os outros membros veem apenas o que aparece nas áreas do clube: nome ou apelido, cidade, rede social, livro favorito, foto, leituras, resenhas, citações e pontos no ranking. E-mail, WhatsApp e data de nascimento completos ficam só com a organização.</p>
-        <p>Os dados ficam guardados nos servidores da Hostinger, empresa que hospeda o site. Quem aceita receber novidades tem nome e e-mail também no Hostinger Reach, a ferramenta de envio de e-mails do clube. <b>Não vendemos nem compartilhamos</b> seus dados com mais ninguém. Os parceiros do clube de benefícios não recebem a lista de membros: você só mostra a sua carteirinha quando quiser usar um cupom.</p>
+        <p>Os dados ficam guardados nos servidores da Hostinger, empresa que hospeda o site. Quem aceita receber novidades tem nome e e-mail também no Hostinger Reach, a ferramenta de envio de e-mails do clube. Quem assina o Clube Online paga pelo Mercado Pago, que recebe o e-mail informado no pagamento e os dados do cartão. <b>Não vendemos nem compartilhamos</b> seus dados com mais ninguém. Os parceiros do clube de benefícios não recebem a lista de membros: você só mostra a sua carteirinha quando quiser usar um cupom.</p>
 
         <h3>Por quanto tempo</h3>
         <p>Enquanto você fizer parte do clube. Se pedir para sair, apagamos a sua ficha e a sua foto em até 30 dias. Podemos manter apenas o que a lei exigir, como registros de pagamento do Clube Online.</p>
@@ -2112,7 +2126,7 @@
 
   function abrirMais() {
     const itens = [
-      ["minha-estante", "check", "Minha estante"], ["encontros", "calendario", "Encontros"], ["online", "tela", "Clube Online · em breve"], ["criadora", "pessoa", "A criadora"],
+      ["minha-estante", "check", "Minha estante"], ["encontros", "calendario", "Encontros"], ["online", "tela", onlineAberto ? "Clube Online" : "Clube Online · em breve"], ["criadora", "pessoa", "A criadora"],
       ["checkin", "check", "Check-in · janeiro"], ["ranking", "trofeu", "Ranking · janeiro"],
       ["votacao", "voto", "Próxima leitura · janeiro"], ["citacoes", "aspas", "Citações · janeiro"], ["privacidade", "chave", "Privacidade"]
     ];
@@ -2141,6 +2155,7 @@
     try {
       const r = await (await fetch(API + "conteudo.php")).json();
       if (!r.ok) throw new Error();
+      onlineAberto = !!r.online_aberto;
       D().parceiros = r.parceiros.map((p) => ({
         id: "s" + p.id, nome: p.nome, categoria: p.categoria || "Outros", beneficio: p.beneficio,
         codigo: p.codigo || "", comoUsar: p.como_usar || "", paraQuem: p.para_quem, validade: p.validade || "",
@@ -2228,6 +2243,145 @@
       <p class="legenda-estante" style="margin-top:14px">As assinaturas abrem em breve. Faça sua ficha e marque “Quero receber novidades” para saber primeiro.</p>`;
   }
 
+  /* ---------- Clube Online aberto: assinatura pelo Mercado Pago ---------- */
+  const NOMES_PLANO = { mensal: "mensal", anual: "anual" };
+  const dataDe = (dt) => (dt ? formatarData(String(dt).slice(0, 10)) : "");
+
+  function telaClubeOnline() {
+    const planos = D().online.planos || [];
+    const est = logado() ? estadoOnline : null;
+    const a = est?.assinatura;
+    const ativo = !!est?.ativo;
+    const pendente = !ativo && a?.status === "pending";
+    const e = est?.encontro;
+    let topo = "";
+    if (ativo) {
+      const renova = a?.status === "authorized";
+      topo = `
+        <div class="grade">
+          <div class="ficha ficha--sala">
+            <span class="sobrancelha">Você é assinante ✦</span>
+            <h4>Plano ${esc(NOMES_PLANO[a?.plano] || a?.plano || "")}</h4>
+            <p>${renova ? (a.proximo_pagamento ? `Próxima cobrança em ${dataDe(a.proximo_pagamento)}.` : "Assinatura ativa.") : `Assinatura cancelada. Seu acesso continua até ${dataDe(a?.ativo_ate)}.`}</p>
+            <p><a href="#beneficios">Ver meus descontos exclusivos</a></p>
+            ${renova ? `<p style="margin-top:10px"><a href="#" id="cancelar-assinatura">Cancelar assinatura</a></p>` : ""}
+          </div>
+          <div class="ficha ficha--sala">
+            <span class="sobrancelha">Próximo encontro online</span>
+            ${e ? `<h4>${formatarData(e.data)}${e.hora ? " · " + esc(e.hora) : ""}</h4>
+              <p>${esc(e.livro || e.titulo || "Encontro do clube")}</p>
+              ${e.observacoes ? `<p class="legenda-estante">${esc(e.observacoes)}</p>` : ""}
+              ${e.link ? `<a class="botao" href="${esc(e.link)}" target="_blank" rel="noopener">${icone("tela")} Entrar na sala</a>` : `<p class="aviso-texto">O link da sala chega no seu e-mail na véspera e aparece aqui.</p>`}`
+              : `<p>A data do próximo encontro sai em breve. Você recebe tudo por e-mail.</p>`}
+          </div>
+        </div>`;
+    } else if (pendente) {
+      topo = `
+        <div class="ficha ficha--sala">
+          <span class="sobrancelha">Quase lá</span>
+          <h4>Aguardando a confirmação do pagamento</h4>
+          <p>Se você já concluiu o pagamento no Mercado Pago, a confirmação costuma chegar em poucos minutos.</p>
+          <div class="ficha__acoes">
+            <button class="botao" type="button" id="conferir-assinatura">Já paguei, conferir</button>
+            ${a.link_pagamento ? `<a class="botao botao--secundario" href="${esc(a.link_pagamento)}">Continuar o pagamento</a>` : ""}
+          </div>
+        </div>`;
+    }
+    conteudo.innerHTML = `
+      ${topo ? `<div style="margin-bottom:28px">${topo}</div>` : ""}
+      <section class="faixa-online">
+        <div>
+          <span class="sobrancelha">Clube Online</span>
+          <h2>Leia com a gente de <em>onde estiver</em></h2>
+          <p>Um encontro online por mês, ao vivo, para conversar sobre o livro, e descontos exclusivos com os parceiros do clube. Os encontros presenciais continuam gratuitos.</p>
+          ${ativo ? "" : `<a class="botao" href="#planos" data-ir-planos>Quero assinar</a>`}
+        </div>
+        <ul class="lista-beneficios-online">
+          <li>Encontro online todo mês, ao vivo pelo Zoom</li>
+          <li>Link da sala direto no seu e-mail, com lembrete na véspera</li>
+          <li>Descontos exclusivos com parceiros</li>
+        </ul>
+      </section>
+      ${ativo ? "" : `
+      <h3 class="titulo-bloco" id="planos">Planos</h3>
+      <div class="planos">
+        ${planos.map((p) => `<article class="plano ${p.destaque ? "plano--destaque" : ""}">
+          ${p.destaque ? `<span class="plano__selo">${esc(p.destaque)}</span>` : ""}
+          <span class="sobrancelha">${esc(p.nome)}</span>
+          <p class="plano__preco"><strong>${dinheiro(p.preco)}</strong><span>/${esc(p.periodo)}</span></p>
+          ${p.periodo === "ano" ? `<p class="plano__equivale">equivale a ${dinheiro(p.preco / 12)} por mês</p>` : ""}
+          <button class="botao ${p.destaque ? "" : "botao--secundario"}" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
+        </article>`).join("")}
+      </div>
+      <p class="legenda-estante" style="margin-top:14px">Pagamento seguro pelo Mercado Pago, no cartão de crédito. Os dados do cartão ficam só com o Mercado Pago, nunca com o site.</p>`}
+      <h3 class="titulo-bloco">Perguntas frequentes</h3>
+      <div class="perguntas">
+        <details><summary>Preciso ter ficha no clube?</summary><p>Sim. A assinatura fica ligada à sua ficha (é gratuita e leva 2 minutos). Depois é só entrar com o seu e-mail e escolher o plano.</p></details>
+        <details><summary>Como pago?</summary><p>Você é levada(o) para a página segura do Mercado Pago e paga com cartão de crédito. A cobrança se repete sozinha todo mês (ou todo ano, no plano anual).</p></details>
+        <details><summary>Como recebo o link do encontro?</summary><p>Por e-mail, no endereço da sua ficha, com um lembrete na véspera. O link também aparece nesta página quando você entra com o seu e-mail.</p></details>
+        <details><summary>Posso cancelar?</summary><p>Pode, quando quiser, aqui mesmo nesta página. Não há multa, e o acesso continua até o fim do período já pago. Se desistir em até 7 dias depois de assinar, devolvemos o valor: é só escrever para contato@canseivoulerumlivro.com.</p></details>
+        <details><summary>E os encontros presenciais?</summary><p>Continuam gratuitos para todo mundo que tem ficha, como sempre. O Clube Online é um encontro a mais, pela internet.</p></details>
+      </div>`;
+
+    $$("[data-ir-planos]").forEach((b) => b.addEventListener("click", (ev) => { ev.preventDefault(); $("#planos")?.scrollIntoView({ behavior: "smooth" }); }));
+    $$("[data-assinar]").forEach((b) => b.addEventListener("click", () => assinarOnline(b.dataset.assinar)));
+    $("#conferir-assinatura")?.addEventListener("click", () => conferirAssinatura(true));
+    $("#cancelar-assinatura")?.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      confirmar(`Cancelar a assinatura do Clube Online? Não haverá novas cobranças, e o acesso continua até ${dataDe(a?.proximo_pagamento) || "o fim do período pago"}.`, cancelarAssinatura);
+    });
+  }
+
+  function assinarOnline(planoId) {
+    if (!logado()) { abrirEntrar(() => { location.hash = "online"; assinarOnline(planoId); }); return; }
+    if (estadoOnline?.ativo && estadoOnline.assinatura?.status === "authorized") { avisar("Você já é assinante ✦"); return; }
+    const p = (D().online.planos || []).find((x) => x.id === planoId);
+    abrirModal(`
+      <span class="sobrancelha">Clube Online · plano ${esc(p.nome.toLowerCase())}</span>
+      <h3>${dinheiro(p.preco)} por ${esc(p.periodo)}</h3>
+      <form class="formulario" id="form-assinar">
+        <label>E-mail para o pagamento
+          <input name="email" type="email" autocomplete="email" value="${esc(sessaoMembro?.email || eu()?.email || "")}" required>
+        </label>
+        <p class="legenda-estante" style="margin:0">Se você já tem conta no Mercado Pago, use o e-mail dela. Se não tem, pode usar este mesmo: o Mercado Pago pede para criar a conta na hora, rapidinho.</p>
+        <button class="botao" type="submit">Ir para o pagamento</button>
+        <p class="aviso-texto" id="assinar-erro" hidden></p>
+      </form>`);
+    const form = $("#form-assinar");
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const botao = form.querySelector("[type=submit]");
+      const erro = $("#assinar-erro");
+      botao.disabled = true; botao.textContent = "Abrindo o Mercado Pago…"; erro.hidden = true;
+      try {
+        const r = await apiMembro("assinar", { plano: planoId, email: form.elements.email.value.trim() });
+        location.href = r.link;
+      } catch (err) {
+        botao.disabled = false; botao.textContent = "Ir para o pagamento";
+        erro.textContent = err.message; erro.hidden = false;
+      }
+    });
+  }
+
+  async function conferirAssinatura(avisarResultado) {
+    if (!API || !logado()) return;
+    try {
+      const r = await apiMembro("assinatura_conferir");
+      estadoOnline = r.online;
+      if (avisarResultado) avisar(estadoOnline.ativo ? "Assinatura confirmada! Bem-vinda(o) ao Clube Online ✦" : "Ainda não recebemos a confirmação. Tente de novo em alguns minutos.");
+      if (rotaAtual() === "online" || rotaAtual() === "beneficios") renderizar();
+    } catch (e) { if (avisarResultado) avisar(e.message); }
+  }
+
+  async function cancelarAssinatura() {
+    try {
+      const r = await apiMembro("assinatura_cancelar");
+      estadoOnline = r.online;
+      avisar("Assinatura cancelada. Seu acesso continua até o fim do período pago.");
+      renderizar();
+    } catch (e) { avisar(e.message); }
+  }
+
   const ROTAS = {
     inicio: telaInicio,
     estante: telaEstante,
@@ -2245,7 +2399,7 @@
     "minha-estante": telaMinhaEstante
   };
   Object.keys(EM_BREVE).forEach((r) => { ROTAS[r] = () => telaEmBreve(r); });
-  ROTAS.online = telaOnlineEmBreve;
+  ROTAS.online = () => (onlineAberto ? telaClubeOnline() : telaOnlineEmBreve());
 
   function rotaAtual() {
     const r = location.hash.replace(/^#\/?/, "");
@@ -2360,8 +2514,11 @@
 
   window.addEventListener("hashchange", () => { fecharModal(); renderizar(); window.scrollTo(0, 0); });
   $("#botao-curadoria").hidden = true;
+  // Volta da página de pagamento do Mercado Pago: limpa o endereço e confere a assinatura.
+  const voltouDoPagamento = new URLSearchParams(location.search).get("assinatura") === "retorno";
+  if (voltouDoPagamento) history.replaceState(null, "", location.pathname + "#online");
   aplicarIdentidade();
   renderizar();
   carregarDoServidor();
-  carregarMembro();
+  carregarMembro().then(() => { if (voltouDoPagamento) conferirAssinatura(true); });
 })();

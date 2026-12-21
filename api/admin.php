@@ -6,6 +6,7 @@
 declare(strict_types=1);
 require __DIR__ . '/base.php';
 require __DIR__ . '/sessao-admin.php';
+require __DIR__ . '/assinatura.php';
 
 header('X-Robots-Tag: noindex');
 
@@ -28,6 +29,7 @@ if ($metodo === 'GET') {
 $acao = (string) ($d['acao'] ?? '');
 $pdo = banco();
 tabelasSessao($pdo);
+tabelasAssinatura($pdo);
 $cfg = configuracao();
 
 /* ---------- Entrar e sair (não exigem sessão) ---------- */
@@ -273,6 +275,51 @@ switch ($acao) {
             $id = (int) $pdo->lastInsertId();
         }
         responder(200, ['ok' => true, 'id' => $id]);
+
+    case 'assinantes':
+        try {
+            $q = $pdo->prepare("SELECT a.id, a.numero, a.plano, a.valor, a.status, a.email_pagamento, a.proximo_pagamento, a.ativo_ate,
+                    a.criado_em, m.nome, m.email, " . assinaturaAtivaSql() . " AS ativo
+                FROM assinaturas a LEFT JOIN membros m ON m.numero = a.numero
+                ORDER BY ativo DESC, a.atualizado_em DESC");
+            $q->execute([agora()]);
+            $lista = $q->fetchAll();
+        } catch (Throwable $e) {
+            $lista = [];
+        }
+        foreach ($lista as &$a) {
+            $a['id'] = (int) $a['id'];
+            $a['numero'] = (int) $a['numero'];
+            $a['valor'] = (float) $a['valor'];
+            $a['ativo'] = (bool) $a['ativo'];
+        }
+        unset($a);
+        responder(200, ['ok' => true, 'disponivel' => onlineDisponivel($cfg), 'assinaturas' => $lista]);
+
+    case 'assinaturas_sincronizar':
+        if (!onlineDisponivel($cfg)) {
+            responder(503, ['ok' => false, 'erro' => 'O Mercado Pago ainda não foi conectado (página api/configurar.php).']);
+        }
+        $ids = $pdo->query("SELECT mp_id FROM assinaturas WHERE mp_id IS NOT NULL AND status <> 'cancelled' LIMIT 200")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($ids as $mpId) {
+            atualizarAssinatura($pdo, $cfg, (string) $mpId);
+        }
+        responder(200, ['ok' => true, 'conferidas' => count($ids)]);
+
+    case 'encontro_enviar_link':
+        $q = $pdo->prepare("SELECT * FROM encontros WHERE id = ? AND tipo = 'online'");
+        $q->execute([(int) ($d['id'] ?? 0)]);
+        $e = $q->fetch();
+        if (!$e) {
+            responder(404, ['ok' => false, 'erro' => 'Encontro online não encontrado.']);
+        }
+        if (!$e['link']) {
+            responder(422, ['ok' => false, 'erro' => 'Cadastre o link da sala antes de enviar.']);
+        }
+        @set_time_limit(300);
+        $r = enviarLinkAosAssinantes($pdo, $cfg, $e, false);
+        $pdo->prepare('UPDATE encontros SET link_enviado_em = ? WHERE id = ?')->execute([agora(), $e['id']]);
+        responder(200, ['ok' => true] + $r);
 
     case 'encontro_excluir':
         $pdo->prepare('DELETE FROM encontros WHERE id = ?')->execute([(int) ($d['id'] ?? 0)]);

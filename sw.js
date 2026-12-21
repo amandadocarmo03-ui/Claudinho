@@ -1,6 +1,6 @@
 /* Service worker: permite instalar o site como aplicativo e abrir sem internet. */
 // Ao mudar CSS/JS: suba a versão aqui E no "?v=" das tags do index.html.
-const VERSAO = "13";
+const VERSAO = "14";
 const CACHE = "clube-do-livro-v" + VERSAO;
 const ARQUIVOS = [
   "./", "index.html", "css/style.css?v=" + VERSAO,
