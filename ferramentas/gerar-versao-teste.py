@@ -18,6 +18,7 @@ def data_uri(caminho, tipo):
 logo = data_uri("img/logo.png", "image/png")
 foto = data_uri("img/criadora.jpg", "image/jpeg")
 html = (RAIZ / "index.html").read_text(encoding="utf-8")
+html = re.sub(r'\?v=\d+"', '"', html)  # versão dos arquivos (só para o cache do site de verdade)
 html = html.replace('<link rel="stylesheet" href="css/style.css">',
                     "<style>\n" + (RAIZ / "css/style.css").read_text(encoding="utf-8") + "\n</style>")
 # A página de teste não fala com o servidor do clube: o cadastro fica só no navegador.

@@ -4,3 +4,11 @@ RedirectMatch 404 ^/(ferramentas|docs|\.git)(/|$)
 <FilesMatch "\.(md|py|sh)$|^\.gitignore$">
   Require all denied
 </FilesMatch>
+
+# HTML, CSS, JS e o service worker: o navegador confere com o servidor antes de usar a cópia guardada.
+# Sem isto a hospedagem manda guardar por 7 dias e os celulares demoram a ver as correções.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|css|js|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

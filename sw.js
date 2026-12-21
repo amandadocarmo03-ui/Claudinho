@@ -1,13 +1,15 @@
 /* Service worker: permite instalar o site como aplicativo e abrir sem internet. */
-const CACHE = "clube-do-livro-v12";
+// Ao mudar CSS/JS: suba a versão aqui E no "?v=" das tags do index.html.
+const VERSAO = "13";
+const CACHE = "clube-do-livro-v" + VERSAO;
 const ARQUIVOS = [
-  "./", "index.html", "css/style.css",
-  "js/dados-iniciais.js", "js/armazenamento.js", "js/pagamento.js", "js/app.js",
+  "./", "index.html", "css/style.css?v=" + VERSAO,
+  "js/dados-iniciais.js?v=" + VERSAO, "js/armazenamento.js?v=" + VERSAO, "js/pagamento.js?v=" + VERSAO, "js/app.js?v=" + VERSAO,
   "manifest.webmanifest", "img/logo.png", "img/criadora.jpg", "img/favicon.png", "img/icone-192.png"
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
