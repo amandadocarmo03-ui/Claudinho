@@ -134,6 +134,21 @@ Companhia das Letras (fundo creme, serifa forte, busca em pílula, filtros em p�
 - Próximos níveis: B) notificações no celular (lembrete de encontro) em janeiro, junto com o login; C) lojas (Play Store ~US$ 25 uma vez; App Store ~US$ 99/ano, pode recusar app que é só site, e assinatura vendida dentro do app do iPhone pode exigir o pagamento da Apple → manter a venda no site)
 - Pagamento do Clube Online: comparar **Asaas** (recomendado: emite NFS-e sozinho, cobra Pix/boleto/cartão recorrente) e **Mercado Pago**; a Amanda decide e abre a conta PJ
 
+**Clube Online com Mercado Pago (21/12/2026)** — pronto no código e publicado nos dois sites; abre sozinho quando o Access Token for salvo
+- Decisão da Amanda: **Mercado Pago com conta de pessoa física (CPF)**, sem CNPJ por enquanto. Assinaturas do Instagram descartadas (sem integração com o site, ~30% de taxa Apple/Google, sem plano anual)
+- Planos: mensal R$ 29,90 (cobra todo mês) e anual R$ 299 (cobra a cada 12 meses), os dois como assinatura recorrente no **cartão de crédito** do Mercado Pago (`POST /preapproval` sem plano, `external_reference` = `clube-<ficha>-<aleatório>`, `back_url` = `site/?assinatura=retorno`)
+- Fluxo: membro entra (código no e-mail) → escolhe o plano → informa o e-mail do pagamento → página do Mercado Pago → volta para `#online`, o site confere e mostra "Você é assinante"
+- `api/assinatura.php` (biblioteca), `api/pagamento.php` (webhook; nunca confia no aviso, sempre pergunta ao Mercado Pago), `api/rotina.php` (só linha de comando)
+- Tabela `assinaturas` (status pending/authorized/paused/cancelled, `proximo_pagamento`, `ativo_ate`). Tem acesso quem está `authorized` ou cancelou mas ainda está no período pago (`ativo_ate`)
+- E-mails: boas-vindas ao Clube Online (com o próximo encontro), lembrete na véspera com o link (rotina), e botão no painel "Enviar link aos assinantes"
+- Cupons de parceiros "só assinantes" aparecem em Benefícios para assinantes ativos (vêm de `membro.php` → `online.cupons`)
+- Painel: aba **Clube Online** (assinantes, valor mensal bruto, "Conferir no Mercado Pago")
+- Tarefa agendada na Hostinger (só no site oficial): `7 * * * *` → `/usr/bin/php .../canseivoulerumlivro.com/public_html/api/rotina.php` (uid `MMTAOjFG1f`)
+- Sem token (`mp_token` no `config-clube.php`), tudo continua "em breve". A chave entra pela página `api/configurar.php` (só aceita `APP_USR-`, testa em `/users/me`)
+- Testado localmente com MariaDB + Mercado Pago simulado (`scratchpad/testes/mp-falso.js`, `online.js`, `admin-online.js`): assinar, confirmar, cupom, link da sala, cancelar, lembrete, webhook
+- Falta (Amanda): criar a conta Mercado Pago (CPF), criar a aplicação em Mercado Pago Developers, configurar o Webhook (`https://canseivoulerumlivro.com/api/pagamento.php`, evento "Planos e assinaturas") e colar o Access Token de produção em https://canseivoulerumlivro.com/api/configurar.php. Depois: teste real com uma pessoa da equipe (não dá para pagar a si mesma), cancelando em seguida
+- Lembrar: arrependimento em 7 dias (CDC) — reembolso manual no app do Mercado Pago; impostos da renda como pessoa física com a contadora
+
 **Hostinger (09/12/2026)**
 - Domínio **canseivoulerumlivro.com** registrado (até 09/12/2029) + plano **Premium Web Hosting** (até 09/12/2027); renovação automática desligada nos dois
 - GitHub já conectado no hPanel; o site ainda **não foi criado** na hospedagem — a Amanda quer terminar os refinamentos antes
